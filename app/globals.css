@@ -68,7 +68,7 @@ body {
 .cursor-dot {
   width: 6px;
   height: 6px;
-  background: var(--color-accent);
+  background: var(--color-foreground);
   margin-left: -3px;
   margin-top: -3px;
 }
@@ -76,7 +76,7 @@ body {
 .cursor-ring {
   width: 36px;
   height: 36px;
-  border: 1.5px solid var(--color-accent);
+  border: 1.5px solid rgb(245 245 245 / 0.55);
   margin-left: -18px;
   margin-top: -18px;
   transition:
@@ -92,7 +92,7 @@ body {
   height: 64px;
   margin-left: -32px;
   margin-top: -32px;
-  background: var(--color-accent);
+  background: var(--color-foreground);
   mix-blend-mode: difference;
 }
 

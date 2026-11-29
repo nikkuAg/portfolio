@@ -58,10 +58,10 @@ export function Nav() {
               smoothScrollTo("top");
             }}
             aria-label="Divyansh Agarwal — back to top"
-            className="block text-accent hover:text-foreground transition-colors duration-300"
+            className="block text-foreground hover:text-muted transition-colors duration-300"
           >
-            {/* DA monogram — inlined with currentColor so it inherits the
-                accent and swaps to white on hover. Tight square viewBox
+            {/* DA monogram — inlined with currentColor so it takes the text
+                colour and dims on hover. Tight square viewBox
                 frames the centered mark. */}
             <svg
               viewBox="134 134 756 756"
