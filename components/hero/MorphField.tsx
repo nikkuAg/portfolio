@@ -1300,8 +1300,8 @@ export function MorphField({ go }: { go: boolean }) {
     // bend gently. Each keeps its own trail and redraws it every frame,
     // fading to its tail, so it reads the same whatever the picture is
     // doing. They keep the page alive without filling it
-    const TRAIL = 150; // points kept per thread
-    const STEP = 5; // px the head travels between them
+    const TRAIL = 140; // dots kept per thread
+    const STEP = 6; // px between one dot and the next
     type Stream = {
       x: number;
       y: number;
@@ -1391,7 +1391,7 @@ export function MorphField({ go }: { go: boolean }) {
       [250, 249, 244],
       [255, 255, 255],
     ];
-    const RIB_A = [0.55, 0.95, 1];
+    const RIB_A = [0.8, 0.95, 1];
     const LEVELS = 4;
     const segs: number[][] = Array.from({ length: 3 * LEVELS }, () => []);
     function drawStreams(c: CanvasRenderingContext2D, dt: number, stir: boolean, R: number, speed: number) {
@@ -1474,36 +1474,25 @@ export function MorphField({ go }: { go: boolean }) {
               st.hf[q] = Math.max(st.hf[q], sf);
             }
           }
-          // drawn head to tail, fading as it goes
+          // drawn as a line of separate dots, the same dots the pictures are
+          // made of, head to tail, fading as it goes
           const lim = Math.min(st.hn, Math.round(TRAIL * st.len[k]));
-          for (let j = 1; j < lim; j++) {
-            const q0 = row + ((st.hi - j + 1 + TRAIL) % TRAIL);
-            const q1 = row + ((st.hi - j + TRAIL) % TRAIL);
-            const x0 = st.hx[q0];
-            const y0 = st.hy[q0];
-            const x1 = st.hx[q1];
-            const y1 = st.hy[q1];
-            if (Math.abs(x1 - x0) > 40 || Math.abs(y1 - y0) > 40) continue;
-            const hf = st.hf[q0];
+          for (let j = 0; j < lim; j++) {
+            const q = row + ((st.hi - j + TRAIL) % TRAIL);
+            const hf = st.hf[q];
             const band = hf <= 0.2 ? 0 : hf <= 0.55 ? 1 : 2;
             const level = Math.min(LEVELS - 1, Math.floor((j / lim) * LEVELS));
-            segs[band * LEVELS + level].push(x0, y0, x1, y1);
+            segs[band * LEVELS + level].push(st.hx[q], st.hy[q]);
           }
         }
       }
-      c.lineWidth = 1;
       segs.forEach((sg, s) => {
         if (!sg.length) return;
         const band = Math.floor(s / LEVELS);
         const level = s % LEVELS;
         const [r, g, b] = RIB_INK[band];
-        c.strokeStyle = `rgba(${r},${g},${b},${(RIB_A[band] * (1 - level / LEVELS)).toFixed(3)})`;
-        c.beginPath();
-        for (let q = 0; q < sg.length; q += 4) {
-          c.moveTo(sg[q], sg[q + 1]);
-          c.lineTo(sg[q + 2], sg[q + 3]);
-        }
-        c.stroke();
+        c.fillStyle = `rgba(${r},${g},${b},${(RIB_A[band] * (1 - level / LEVELS)).toFixed(3)})`;
+        for (let q = 0; q < sg.length; q += 2) c.fillRect(sg[q] - 0.8, sg[q + 1] - 0.8, 1.6, 1.6);
       });
     }
 
