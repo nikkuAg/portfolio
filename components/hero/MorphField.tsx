@@ -1406,45 +1406,90 @@ export function MorphField({ go }: { go: boolean }) {
       }
     }
 
-    // a few lines of dots that drift across the whole hero on their own,
-    // never joining a picture: each is a short train of evenly spaced dots
-    // on a gentle wave, slightly tilted, brightest at its head. They keep the
-    // page alive without filling it
-    type Stream = { y0: number; tilt: number; amp: number; freq: number; speed: number; dir: number; count: number; gap: number; off: number; phase: number };
+    // a few ribbons of ink that cross the whole hero on their own, never
+    // joining a picture. Each is a small bundle of threads drawn exactly like
+    // the rest of the ink (the same strokes and fading trails), its head
+    // steered by the same flow field the loose ink follows, so it bends and
+    // swirls the way the hand-offs do. They keep the page alive without
+    // filling it
+    type Stream = {
+      x: number;
+      y: number;
+      ang: number;
+      base: number;
+      speed: number;
+      lanes: number;
+      spread: number;
+      px: Float32Array;
+      py: Float32Array;
+      fresh: boolean;
+    };
     let streams: Stream[] = [];
     let streamT = 0;
     let lastNow = 0;
+    function launch(st: Stream, first: boolean) {
+      // in from the left or the right edge, anywhere down the page
+      const ltr = Math.cos(st.base) > 0;
+      st.x = first ? Math.random() * w : ltr ? -40 : w + 40;
+      st.y = h * (0.12 + Math.random() * 0.76);
+      st.ang = st.base;
+      st.fresh = true;
+    }
     function makeStreams() {
       const k = w < 768 ? 2 : 3;
-      streams = Array.from({ length: k }, (_, j) => ({
-        // spread down the page, one per band, so they never bunch up
-        y0: h * (0.14 + (0.72 * (j + 0.2 + Math.random() * 0.6)) / k),
-        tilt: (Math.random() - 0.5) * 0.16,
-        amp: 10 + Math.random() * Math.min(40, h * 0.04),
-        freq: (Math.PI * 2) / (240 + Math.random() * 360),
-        speed: 16 + Math.random() * 18,
-        dir: j % 2 ? -1 : 1,
-        count: 26 + Math.round(Math.random() * 30),
-        gap: 11 + Math.random() * 5,
-        off: Math.random() * (w + 800),
-        phase: Math.random() * Math.PI * 2,
-      }));
+      streams = Array.from({ length: k }, (_, j) => {
+        const lanes = 5 + Math.round(Math.random() * 4);
+        const st: Stream = {
+          x: 0,
+          y: 0,
+          ang: 0,
+          base: (j % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.5,
+          speed: 70 + Math.random() * 50,
+          lanes,
+          spread: 2.4 + Math.random() * 1.8,
+          px: new Float32Array(lanes),
+          py: new Float32Array(lanes),
+          fresh: true,
+        };
+        launch(st, true);
+        return st;
+      });
     }
-    function drawStreams(c: CanvasRenderingContext2D) {
+    function drawStreams(c: CanvasRenderingContext2D, dt: number) {
+      if (!dt) return;
+      c.strokeStyle = "rgba(236,232,220,0.42)";
+      c.lineWidth = 1.1;
+      c.beginPath();
       for (const st of streams) {
-        const len = st.count * st.gap;
-        const run = w + len + 160;
-        const head = mod(st.off + streamT * st.speed, run) - 80;
-        for (let k = 0; k < st.count; k++) {
-          const along = head - k * st.gap;
-          if (along < -10 || along > w + 10) continue;
-          const px = st.dir > 0 ? along : w - along;
-          const py = st.y0 + (px - w / 2) * st.tilt + st.amp * Math.sin(px * st.freq + st.phase + streamT * 0.35);
-          const a = 0.55 * (1 - k / st.count) ** 0.7;
-          c.fillStyle = `rgba(236,232,220,${a.toFixed(3)})`;
-          c.fillRect(px - 0.9, py - 0.9, 1.8, 1.8);
+        // the flow field the loose ink follows bends the ribbon, but only so
+        // far either side of its heading, so it always makes it across
+        const a = noise(st.x * 0.0022 + streamT * 0.05, st.y * 0.0022 - streamT * 0.04) * Math.PI * 4;
+        const want = st.base + 0.9 * Math.sin(a);
+        st.ang += (want - st.ang) * Math.min(1, dt * 1.6);
+        st.x += Math.cos(st.ang) * st.speed * dt;
+        st.y += Math.sin(st.ang) * st.speed * dt;
+        // off the page: come back in from the edge it set out from
+        if (st.x < -80 || st.x > w + 80 || st.y < -80 || st.y > h + 80) {
+          launch(st, false);
+          continue;
         }
+        const nx = -Math.sin(st.ang);
+        const ny = Math.cos(st.ang);
+        for (let k = 0; k < st.lanes; k++) {
+          // the threads breathe in and out a little, so the bundle twists
+          const off = (k - (st.lanes - 1) / 2) * st.spread * (1 + 0.45 * Math.sin(streamT * 0.8 + k * 1.7));
+          const lx = st.x + nx * off;
+          const ly = st.y + ny * off;
+          if (!st.fresh) {
+            c.moveTo(st.px[k], st.py[k]);
+            c.lineTo(lx, ly);
+          }
+          st.px[k] = lx;
+          st.py[k] = ly;
+        }
+        st.fresh = false;
       }
+      c.stroke();
     }
 
     function layout() {
@@ -1524,7 +1569,8 @@ export function MorphField({ go }: { go: boolean }) {
       let el = now - phaseStart;
       const hold = ctl.current.paused || reduce;
       // the drifting lines keep their own clock, which stops when paused
-      if (!hold && lastNow) streamT += Math.min(0.05, (now - lastNow) / 1000);
+      const sdt = !hold && lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0;
+      streamT += sdt;
       lastNow = now;
       if (!hold && el > CYCLE) {
         sceneIdx = (sceneIdx + 1) % list.length;
@@ -1737,7 +1783,7 @@ export function MorphField({ go }: { go: boolean }) {
         [ALARMED, 0.55, 9],
       ];
       // the drifting lines first, furthest back
-      drawStreams(c);
+      drawStreams(c, sdt);
       // the ambient ink next, quieter, so the pictures read on top of it
       c.strokeStyle = "rgba(236,232,220,0.42)";
       c.lineWidth = 1.1;
