@@ -10,7 +10,6 @@ import "./globals.css";
 import { LenisProvider } from "@/components/providers/LenisProvider";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 import { Nav } from "@/components/ui/Nav";
-import { Loader } from "@/components/ui/Loader";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -150,7 +149,6 @@ export default function RootLayout({
           Skip to content
         </a>
         <LenisProvider>
-          <Loader />
           <CustomCursor />
           <Nav />
           <main id="main-content" className="relative">
