@@ -1255,6 +1255,14 @@ export function MorphField({ go }: { go: boolean }) {
     let snapY = new Float32Array(0);
     let ctrlX = new Float32Array(0);
     let ctrlY = new Float32Array(0);
+    // the last TR positions of every thread, a ring: frame k at row k
+    const TR = 16;
+    let trX = new Float32Array(0);
+    let trY = new Float32Array(0);
+    let trI = 0;
+    let trN = 0;
+    const WAKE_LEVELS = 5;
+    const wake: number[][] = Array.from({ length: WAKE_LEVELS }, () => []);
     let morph = false;
     let swirl = 1;
     function rollScatter() {
@@ -1293,7 +1301,7 @@ export function MorphField({ go }: { go: boolean }) {
     // keeps its own trail and redraws it every frame, fading to its tail, so
     // it reads the same whatever the picture is doing. They keep the page
     // alive without filling it
-    const TRAIL = 56; // points kept per thread
+    const TRAIL = 72; // points kept per thread
     const STEP = 4; // px the head travels between them
     type Stream = {
       x: number;
@@ -1303,6 +1311,8 @@ export function MorphField({ go }: { go: boolean }) {
       speed: number;
       lanes: number;
       spread: number;
+      /** how much of the trail each thread shows, 0–1 */
+      len: Float32Array;
       /** the head of each thread: its push away from its place in the
        *  bundle, its speed, and how stirred it is (the ink's own physics) */
       ox: Float32Array;
@@ -1339,7 +1349,7 @@ export function MorphField({ go }: { go: boolean }) {
     function makeStreams() {
       const k = w < 768 ? 2 : 3;
       streams = Array.from({ length: k }, (_, j) => {
-        const lanes = 5 + Math.round(Math.random() * 4);
+        const lanes = 11 + Math.round(Math.random() * 6);
         const st: Stream = {
           x: 0,
           y: 0,
@@ -1347,7 +1357,9 @@ export function MorphField({ go }: { go: boolean }) {
           base: (j % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.5,
           speed: 80 + Math.random() * 50,
           lanes,
-          spread: 2.4 + Math.random() * 1.8,
+          spread: 1.2 + Math.random() * 0.8,
+          // each thread its own length, so the ribbon frays at its tail
+          len: Float32Array.from({ length: lanes }, () => 0.45 + 0.55 * Math.random()),
           ox: new Float32Array(lanes),
           oy: new Float32Array(lanes),
           ovx: new Float32Array(lanes),
@@ -1373,7 +1385,7 @@ export function MorphField({ go }: { go: boolean }) {
       [250, 249, 244],
       [255, 255, 255],
     ];
-    const RIB_A = [0.42, 0.95, 1];
+    const RIB_A = [0.5, 0.95, 1];
     const LEVELS = 4;
     const segs: number[][] = Array.from({ length: 3 * LEVELS }, () => []);
     function drawStreams(c: CanvasRenderingContext2D, dt: number, stir: boolean, R: number, speed: number) {
@@ -1454,7 +1466,8 @@ export function MorphField({ go }: { go: boolean }) {
             }
           }
           // drawn head to tail, fading as it goes
-          for (let j = 1; j < st.hn; j++) {
+          const lim = Math.min(st.hn, Math.round(TRAIL * st.len[k]));
+          for (let j = 1; j < lim; j++) {
             const q0 = row + ((st.hi - j + 1 + TRAIL) % TRAIL);
             const q1 = row + ((st.hi - j + TRAIL) % TRAIL);
             const x0 = st.hx[q0];
@@ -1464,12 +1477,12 @@ export function MorphField({ go }: { go: boolean }) {
             if (Math.abs(x1 - x0) > 40 || Math.abs(y1 - y0) > 40) continue;
             const hf = st.hf[q0];
             const band = hf <= 0.2 ? 0 : hf <= 0.55 ? 1 : 2;
-            const level = Math.min(LEVELS - 1, Math.floor((j / st.hn) * LEVELS));
+            const level = Math.min(LEVELS - 1, Math.floor((j / lim) * LEVELS));
             segs[band * LEVELS + level].push(x0, y0, x1, y1);
           }
         }
       }
-      c.lineWidth = 1.1;
+      c.lineWidth = 0.8;
       segs.forEach((sg, s) => {
         if (!sg.length) return;
         const band = Math.floor(s / LEVELS);
@@ -1517,6 +1530,9 @@ export function MorphField({ go }: { go: boolean }) {
         snapY = new Float32Array(n);
         ctrlX = new Float32Array(n);
         ctrlY = new Float32Array(n);
+        trX = new Float32Array(n * TR);
+        trY = new Float32Array(n * TR);
+        trN = 0;
         for (let i = 0; i < n; i++) {
           x[i] = Math.random() * w;
           y[i] = Math.random() * h;
@@ -1694,10 +1710,13 @@ export function MorphField({ go }: { go: boolean }) {
           }
         }
         const fi = flying ? 0 : 1 - pi;
-        if (fi > 0.01) {
+        // loose ink rides the flow field; so does picture ink the pointer has
+        // swept loose, which is what curls a wake into a fan
+        const fl = flying ? 0 : Math.max(fi, fear[i]);
+        if (fl > 0.01) {
           const a = noise(x[i] * ns + t * 0.05, y[i] * ns - t * 0.04) * Math.PI * 4;
-          ax += Math.cos(a) * 0.35 * fi;
-          ay += Math.sin(a) * 0.35 * fi;
+          ax += Math.cos(a) * 0.35 * fl;
+          ay += Math.sin(a) * 0.35 * fl;
         }
         if (flying) {
           // along this thread's curve from the last picture to the next,
@@ -1713,7 +1732,7 @@ export function MorphField({ go }: { go: boolean }) {
           // a playing picture follows its motion tightly; forming ink stays loose
           // dots the pointer has just swept aside drift home more slowly,
           // so the wake stays visible for a moment before the picture heals
-          const k = (0.012 + pi * 0.05 + (pi > 0.99 ? live * 0.16 : 0)) * (1 - 0.8 * fear[i]);
+          const k = (0.012 + pi * 0.05 + (pi > 0.99 ? live * 0.16 : 0)) * (1 - 0.92 * fear[i]);
           if (holding) {
             const jx = goalX[i] - lastX[i];
             const jy = goalY[i] - lastY[i];
@@ -1736,7 +1755,7 @@ export function MorphField({ go }: { go: boolean }) {
           ax *= cap / am;
           ay *= cap / am;
         }
-        let f = fear[i] * 0.96;
+        let f = fear[i] * 0.97;
         if (stir) {
           const dx = x[i] - pointer.x;
           const dy = y[i] - pointer.y;
@@ -1768,6 +1787,11 @@ export function MorphField({ go }: { go: boolean }) {
       lastX.set(goalX);
       lastY.set(goalY);
       freshGoals = false;
+      // every thread's last few positions, so a swept one can draw its wake
+      trI = (trI + 1) % TR;
+      trX.set(x, trI * n);
+      trY.set(y, trI * n);
+      trN = Math.min(TR, trN + 1);
 
       // ink: each thread draws the step it just took, plus a dot where it is
       const bands: [string, number, number][] = [
@@ -1809,6 +1833,40 @@ export function MorphField({ go }: { go: boolean }) {
             c.fillRect(x[i] - 0.7, y[i] - 0.7, 1.4, 1.4);
           }
         }
+      }
+
+      // picture ink the pointer has swept loose draws its recent path, so a
+      // sweep through a picture fans out into fine curling strands, the way
+      // it does through the loose ink, fading back as the dots settle
+      if (!reduce) {
+        for (const sg of wake) sg.length = 0;
+        for (let i = 0; i < n; i++) {
+          const f = fear[i];
+          if (ambient[i] || f < 0.05) continue;
+          for (let j = 1; j < trN; j++) {
+            const q0 = ((trI - j + 1 + TR) % TR) * n + i;
+            const q1 = ((trI - j + TR) % TR) * n + i;
+            const x0 = trX[q0];
+            const y0 = trY[q0];
+            const x1 = trX[q1];
+            const y1 = trY[q1];
+            if (Math.abs(x1 - x0) > 40 || Math.abs(y1 - y0) > 40) break;
+            // brighter the more it's stirred, fainter along the tail
+            const lv = Math.min(WAKE_LEVELS - 1, Math.floor((j / TR) * WAKE_LEVELS + (1 - f) * 1.5));
+            wake[lv].push(x0, y0, x1, y1);
+          }
+        }
+        c.lineWidth = 0.8;
+        wake.forEach((sg, lv) => {
+          if (!sg.length) return;
+          c.strokeStyle = `rgba(250,249,244,${(0.6 * (1 - lv / WAKE_LEVELS)).toFixed(3)})`;
+          c.beginPath();
+          for (let q = 0; q < sg.length; q += 4) {
+            c.moveTo(sg[q], sg[q + 1]);
+            c.lineTo(sg[q + 2], sg[q + 3]);
+          }
+          c.stroke();
+        });
       }
 
       // a slow band of light sweeps across the held picture, every few seconds
