@@ -11,8 +11,8 @@ import s from "./morph.module.css";
 // won, the drums are played. Behind it all, a few lines of dots drift slowly
 // across the hero on their own, unrelated to the pictures.
 // The pictures never follow the pointer. Moving it through the ink sweeps
-// the dots it crosses along with it, harder the faster it moves; they glow
-// lime, then drift back into place.
+// the dots it crosses along with it, harder the faster it moves; they brighten
+// to white, then drift back into place.
 
 type Move = (out: { x: number; y: number }, u: number, v: number, part: number, i: number, ht: number) => void;
 type Scene = {
@@ -33,8 +33,9 @@ type Scene = {
 
 const BG: [number, number, number] = [11, 12, 16];
 const CALM = "rgba(236,232,220,0.92)";
-const UNEASY = "rgba(200,255,61,0.75)"; // the site's lime, for ink that's been disturbed
-const ALARMED = "rgba(222,255,140,1)";
+// ink that's been disturbed brightens to a clean white, the harder the brighter
+const UNEASY = "rgba(250,249,244,0.95)";
+const ALARMED = "rgba(255,255,255,1)";
 
 const FORM = 2600;
 const HOLD = 4800;
@@ -378,42 +379,9 @@ const f1: Scene = {
   },
 };
 
-// parts: 0 body, 1–4 face buttons (top, right, bottom, left), 5 d-pad, 6–7 sticks
-const BTN: [number, number][] = [
-  [34, -9],
-  [44, 0],
-  [34, 9],
-  [24, 0],
-];
-const STICK: [number, number][] = [
-  [-14, 9],
-  [14, 9],
-];
-// a little combo, in seconds since the picture landed: [when, part, d-pad direction]
-const COMBO: [number, number, number][] = [
-  [0.7, 5, 1],
-  [0.9, 5, 0],
-  [1.1, 3, 0],
-  [1.4, 2, 0],
-  [1.6, 2, 0],
-  [2.0, 1, 0],
-  [2.5, 5, 3],
-  [2.65, 5, 3],
-  [2.85, 4, 0],
-  [3.05, 3, 0],
-  [3.6, 5, 2],
-  [3.8, 1, 0],
-  [3.95, 3, 0],
-];
-const DIRS: [number, number][] = [
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [0, -1],
-];
 const press = (ht: number, at: number) => smooth(at, at + 0.03, ht) * (1 - smooth(at + 0.13, at + 0.22, ht));
 
-// Games for tall screens: a handheld console with a little runner game on
+// Games: a handheld console with a little runner game on
 // its screen. The runner jumps each block as it comes, and the button goes
 // down as it jumps. The body is drawn in outline, the controls solid.
 // parts: 0 body, screen frame and ground, 1 A, 2 B,
@@ -427,7 +395,7 @@ const HH_BLOCKS: [number, number][] = [
 ];
 /** Where a block is on the screen at a moment of the hold. */
 const hhBlock = (x0: number, ht: number) => -42 + mod(x0 + 42 - 34 * Math.max(0, ht), 84);
-const gamesTall: Scene = {
+const games: Scene = {
   id: "games",
   label: "Games",
   caption: "games, played and made",
@@ -519,94 +487,6 @@ const gamesTall: Scene = {
       const k = press(mod(ht, 0.9), 0.15) * smooth(0.2, 0.4, ht);
       if (u > -26 + 2.5) out.x = u - 1.6 * k;
     }
-  },
-};
-
-const games: Scene = {
-  id: "games",
-  label: "Games",
-  caption: "games, played and made",
-  tall: gamesTall,
-  draw(o, w, h) {
-    o.save();
-    fit(o, w, h, 136, 70);
-    part(o, 0);
-    o.beginPath();
-    o.moveTo(-34, -20);
-    o.lineTo(34, -20);
-    o.bezierCurveTo(52, -20, 60, -8, 64, 14);
-    o.bezierCurveTo(68, 34, 60, 44, 50, 42);
-    o.bezierCurveTo(40, 40, 34, 22, 22, 18);
-    o.lineTo(-22, 18);
-    o.bezierCurveTo(-34, 22, -40, 40, -50, 42);
-    o.bezierCurveTo(-60, 44, -68, 34, -64, 14);
-    o.bezierCurveTo(-60, -8, -52, -20, -34, -20);
-    o.fill();
-    // every control sits in its own cut-out, so a press reads as movement
-    o.globalCompositeOperation = "destination-out";
-    o.fillRect(-43.8, -5.8, 23.6, 9.6);
-    o.fillRect(-36.8, -12.8, 9.6, 23.6);
-    for (const [x, y] of BTN) {
-      o.beginPath();
-      o.arc(x, y, 5.6, 0, Math.PI * 2);
-      o.fill();
-    }
-    for (const [x, y] of STICK) {
-      o.beginPath();
-      o.arc(x, y, 7, 0, Math.PI * 2);
-      o.fill();
-    }
-    o.globalCompositeOperation = "source-over";
-    part(o, 5);
-    o.fillRect(-42, -4, 20, 6);
-    o.fillRect(-35, -11, 6, 20);
-    BTN.forEach(([x, y], k) => {
-      part(o, k + 1);
-      o.beginPath();
-      o.arc(x, y, 3.8, 0, Math.PI * 2);
-      o.fill();
-    });
-    STICK.forEach(([x, y], k) => {
-      part(o, k + 6);
-      o.beginPath();
-      o.arc(x, y, 4.6, 0, Math.PI * 2);
-      o.fill();
-    });
-    o.restore();
-  },
-  move(out, u, v, p, i, ht) {
-    const t = ht % 4.6;
-    let x = u;
-    let y = v;
-    if (p >= 1 && p <= 4) {
-      let k = 0;
-      for (const [at, q] of COMBO) if (q === p) k = Math.max(k, press(t, at));
-      const [bx, by] = BTN[p - 1];
-      x = bx + (u - bx) * (1 - 0.4 * k);
-      y = by + (v - by) * (1 - 0.4 * k) + 0.5 * k;
-    } else if (p === 5) {
-      for (const [at, q, d] of COMBO) {
-        if (q !== 5) continue;
-        const k = press(t, at);
-        const [dx, dy] = DIRS[d];
-        if ((u + 32) * dx + (v + 1) * dy > 2.5) {
-          x -= dx * 1.6 * k;
-          y -= dy * 1.6 * k;
-        }
-      }
-    } else if (p === 6) {
-      const r = 1.9 * smooth(0.3, 0.8, ht);
-      x += Math.cos(ht * 2.4) * r;
-      y += Math.sin(ht * 2.4) * r;
-    } else if (p === 7) {
-      x += 2.2 * (bump(t, 1.9, 0.12) - bump(t, 3.3, 0.12));
-      y -= 1.6 * bump(t, 2.3, 0.12);
-    }
-    // a hit on the bottom button makes the pad rumble
-    let rumble = 0;
-    for (const [at, q] of COMBO) if (q === 3) rumble += press(t, at);
-    out.x = x + Math.sin(ht * 95 + (i & 15)) * 0.7 * Math.min(1, rumble);
-    out.y = y;
   },
 };
 
@@ -1407,11 +1287,14 @@ export function MorphField({ go }: { go: boolean }) {
     }
 
     // a few ribbons of ink that cross the whole hero on their own, never
-    // joining a picture. Each is a small bundle of threads drawn exactly like
-    // the rest of the ink (the same strokes and fading trails), its head
-    // steered by the same flow field the loose ink follows, so it bends and
-    // swirls the way the hand-offs do. They keep the page alive without
-    // filling it
+    // joining a picture. Each is a small bundle of threads drawn like the
+    // rest of the ink, its head steered by the same flow field the loose ink
+    // follows, so it bends and swirls the way the hand-offs do. Each ribbon
+    // keeps its own trail and redraws it every frame, fading to its tail, so
+    // it reads the same whatever the picture is doing. They keep the page
+    // alive without filling it
+    const TRAIL = 56; // points kept per thread
+    const STEP = 4; // px the head travels between them
     type Stream = {
       x: number;
       y: number;
@@ -1420,27 +1303,38 @@ export function MorphField({ go }: { go: boolean }) {
       speed: number;
       lanes: number;
       spread: number;
-      px: Float32Array;
-      py: Float32Array;
-      /** each thread's push away from its place in the bundle, its speed,
-       *  and how stirred it is: the same physics as the rest of the ink */
+      /** the head of each thread: its push away from its place in the
+       *  bundle, its speed, and how stirred it is (the ink's own physics) */
       ox: Float32Array;
       oy: Float32Array;
       ovx: Float32Array;
       ovy: Float32Array;
       fear: Float32Array;
-      fresh: boolean;
+      /** each thread's trail, a ring of TRAIL points, with how stirred each was */
+      hx: Float32Array;
+      hy: Float32Array;
+      hf: Float32Array;
+      hi: number;
+      hn: number;
+      run: number;
     };
     let streams: Stream[] = [];
     let streamT = 0;
     let lastNow = 0;
+    const MARGIN = 80 + TRAIL * STEP;
     function launch(st: Stream, first: boolean) {
       // in from the left or the right edge, anywhere down the page
       const ltr = Math.cos(st.base) > 0;
-      st.x = first ? Math.random() * w : ltr ? -40 : w + 40;
+      st.x = first ? Math.random() * w : ltr ? -20 : w + 20;
       st.y = h * (0.12 + Math.random() * 0.76);
       st.ang = st.base;
-      st.fresh = true;
+      st.hn = 0;
+      st.run = STEP;
+      st.ox.fill(0);
+      st.oy.fill(0);
+      st.ovx.fill(0);
+      st.ovy.fill(0);
+      st.fear.fill(0);
     }
     function makeStreams() {
       const k = w < 768 ? 2 : 3;
@@ -1451,46 +1345,80 @@ export function MorphField({ go }: { go: boolean }) {
           y: 0,
           ang: 0,
           base: (j % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.5,
-          speed: 70 + Math.random() * 50,
+          speed: 80 + Math.random() * 50,
           lanes,
           spread: 2.4 + Math.random() * 1.8,
-          px: new Float32Array(lanes),
-          py: new Float32Array(lanes),
           ox: new Float32Array(lanes),
           oy: new Float32Array(lanes),
           ovx: new Float32Array(lanes),
           ovy: new Float32Array(lanes),
           fear: new Float32Array(lanes),
-          fresh: true,
+          hx: new Float32Array(lanes * TRAIL),
+          hy: new Float32Array(lanes * TRAIL),
+          hf: new Float32Array(lanes * TRAIL),
+          hi: 0,
+          hn: 0,
+          run: STEP,
         };
         launch(st, true);
         return st;
       });
     }
     // the pointer sweeps ribbon threads exactly as it sweeps the picture:
-    // carried along the way it moves and parted to either side, glowing lime
-    // as they're stirred, then easing back into the bundle
-    const segs: number[][] = [[], [], [], []];
+    // carried along the way it moves and parted to either side, brightening
+    // as they're stirred; the heads ease back into the bundle, and a swept
+    // trail keeps its wake until it fades
+    const RIB_INK: [number, number, number][] = [
+      [236, 232, 220],
+      [250, 249, 244],
+      [255, 255, 255],
+    ];
+    const RIB_A = [0.42, 0.95, 1];
+    const LEVELS = 4;
+    const segs: number[][] = Array.from({ length: 3 * LEVELS }, () => []);
     function drawStreams(c: CanvasRenderingContext2D, dt: number, stir: boolean, R: number, speed: number) {
       // paused (dt 0), the ribbons stop where they are but can still be stirred
       for (const s of segs) s.length = 0;
       const R2 = R * R;
+      const sweep = (px: number, py: number): [number, number, number] => {
+        const dx = px - pointer.x;
+        const dy = py - pointer.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= R2 || d2 <= 0.01) return [0, 0, 0];
+        const d = Math.sqrt(d2);
+        const near = 1 - d / R;
+        const push = near * near;
+        return [
+          (pointer.vx * 0.5 + (dx / d) * speed * 0.18) * push,
+          (pointer.vy * 0.5 + (dy / d) * speed * 0.18) * push,
+          near * Math.min(1, speed / 22),
+        ];
+      };
       for (const st of streams) {
         // the flow field the loose ink follows bends the ribbon, but only so
         // far either side of its heading, so it always makes it across
         const a = noise(st.x * 0.0022 + streamT * 0.05, st.y * 0.0022 - streamT * 0.04) * Math.PI * 4;
         const want = st.base + 0.9 * Math.sin(a);
         st.ang += (want - st.ang) * Math.min(1, dt * 1.6);
-        st.x += Math.cos(st.ang) * st.speed * dt;
-        st.y += Math.sin(st.ang) * st.speed * dt;
-        // off the page: come back in from the edge it set out from
-        if (st.x < -80 || st.x > w + 80 || st.y < -80 || st.y > h + 80) {
+        const move = st.speed * dt;
+        st.x += Math.cos(st.ang) * move;
+        st.y += Math.sin(st.ang) * move;
+        // well off the page, tail and all: come back in from its own edge
+        if (st.x < -MARGIN || st.x > w + MARGIN || st.y < -MARGIN || st.y > h + MARGIN) {
           launch(st, false);
           continue;
+        }
+        st.run += move;
+        const push = st.run >= STEP;
+        if (push) {
+          st.run = 0;
+          st.hi = (st.hi + 1) % TRAIL;
+          st.hn = Math.min(TRAIL, st.hn + 1);
         }
         const nx = -Math.sin(st.ang);
         const ny = Math.cos(st.ang);
         for (let k = 0; k < st.lanes; k++) {
+          const row = k * TRAIL;
           // the threads breathe in and out a little, so the bundle twists
           const off = (k - (st.lanes - 1) / 2) * st.spread * (1 + 0.45 * Math.sin(streamT * 0.8 + k * 1.7));
           const bx = st.x + nx * off;
@@ -1499,45 +1427,55 @@ export function MorphField({ go }: { go: boolean }) {
           let ax = -st.ox[k] * 0.06 * (1 - 0.8 * f);
           let ay = -st.oy[k] * 0.06 * (1 - 0.8 * f);
           if (stir) {
-            const dx = bx + st.ox[k] - pointer.x;
-            const dy = by + st.oy[k] - pointer.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < R2 && d2 > 0.01) {
-              const d = Math.sqrt(d2);
-              const near = 1 - d / R;
-              const push = near * near;
-              ax += (pointer.vx * 0.5 + (dx / d) * speed * 0.18) * push;
-              ay += (pointer.vy * 0.5 + (dy / d) * speed * 0.18) * push;
-              f = Math.max(f, near * Math.min(1, speed / 22));
-            }
+            const [sx, sy, sf] = sweep(bx + st.ox[k], by + st.oy[k]);
+            ax += sx;
+            ay += sy;
+            f = Math.max(f, sf);
           }
           st.fear[k] = f;
           st.ovx[k] = (st.ovx[k] + ax) * 0.82;
           st.ovy[k] = (st.ovy[k] + ay) * 0.82;
           st.ox[k] += st.ovx[k];
           st.oy[k] += st.ovy[k];
-          const lx = bx + st.ox[k];
-          const ly = by + st.oy[k];
-          if (!st.fresh && Math.abs(lx - st.px[k]) < 40 && Math.abs(ly - st.py[k]) < 40) {
-            // quiet ink, or the picture's stirred colours by how stirred it is
-            const band = f <= 0.2 ? 0 : f <= 0.55 ? 2 : 3;
-            segs[band].push(st.px[k], st.py[k], lx, ly);
+          // the newest trail point is the head, wherever it is now
+          st.hx[row + st.hi] = bx + st.ox[k];
+          st.hy[row + st.hi] = by + st.oy[k];
+          st.hf[row + st.hi] = f;
+          // the rest of the trail: swept aside where the pointer crosses it,
+          // its stir settling as it ages
+          for (let j = 1; j < st.hn; j++) {
+            const q = row + ((st.hi - j + TRAIL) % TRAIL);
+            st.hf[q] *= 0.96;
+            if (stir) {
+              const [sx, sy, sf] = sweep(st.hx[q], st.hy[q]);
+              st.hx[q] += sx;
+              st.hy[q] += sy;
+              st.hf[q] = Math.max(st.hf[q], sf);
+            }
           }
-          st.px[k] = lx;
-          st.py[k] = ly;
+          // drawn head to tail, fading as it goes
+          for (let j = 1; j < st.hn; j++) {
+            const q0 = row + ((st.hi - j + 1 + TRAIL) % TRAIL);
+            const q1 = row + ((st.hi - j + TRAIL) % TRAIL);
+            const x0 = st.hx[q0];
+            const y0 = st.hy[q0];
+            const x1 = st.hx[q1];
+            const y1 = st.hy[q1];
+            if (Math.abs(x1 - x0) > 40 || Math.abs(y1 - y0) > 40) continue;
+            const hf = st.hf[q0];
+            const band = hf <= 0.2 ? 0 : hf <= 0.55 ? 1 : 2;
+            const level = Math.min(LEVELS - 1, Math.floor((j / st.hn) * LEVELS));
+            segs[band * LEVELS + level].push(x0, y0, x1, y1);
+          }
         }
-        st.fresh = false;
       }
-      const styles: [string, number][] = [
-        ["rgba(236,232,220,0.42)", 1.1],
-        ["", 0],
-        [UNEASY, 1],
-        [ALARMED, 1],
-      ];
-      segs.forEach((sg, b) => {
+      c.lineWidth = 1.1;
+      segs.forEach((sg, s) => {
         if (!sg.length) return;
-        c.strokeStyle = styles[b][0];
-        c.lineWidth = styles[b][1];
+        const band = Math.floor(s / LEVELS);
+        const level = s % LEVELS;
+        const [r, g, b] = RIB_INK[band];
+        c.strokeStyle = `rgba(${r},${g},${b},${(RIB_A[band] * (1 - level / LEVELS)).toFixed(3)})`;
         c.beginPath();
         for (let q = 0; q < sg.length; q += 4) {
           c.moveTo(sg[q], sg[q + 1]);
