@@ -26,7 +26,7 @@ const CATEGORY_TINT: Record<Project["category"], string> = {
   fullstack: "#ff9b3d", // warm amber — the "builder" cluster
   backend: "#7aa8ff", // cool blue — engineering / infra
   research: "#b87aff", // violet — academic / sophisticated
-  gamedev: "#c8ff3d", // phosphor lime — playful
+  gamedev: "#f2f1ec", // off-white — playful
 };
 
 // rgb tuple form for rgba() — alpha varies per usage
@@ -34,7 +34,7 @@ const CATEGORY_RGB: Record<Project["category"], string> = {
   fullstack: "255,155,61",
   backend: "122,168,255",
   research: "184,122,255",
-  gamedev: "200,255,61",
+  gamedev: "242,241,236",
 };
 
 // "#ff5dc8" → "255,93,200" — used to interpolate a per-project hex into
@@ -45,7 +45,7 @@ function hexToRgb(hex: string): string {
     ? h.split("").map((c) => c + c).join("")
     : h;
   const m = v.match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  if (!m) return "200,255,61"; // safe fallback to accent
+  if (!m) return "242,241,236"; // safe fallback to accent
   return [
     parseInt(m[1], 16),
     parseInt(m[2], 16),
@@ -55,7 +55,7 @@ function hexToRgb(hex: string): string {
 
 // pick black-vs-white text for a given tint, based on perceived brightness
 // (YIQ). Used on the Live button where the tint is the background — bright
-// tints (lime, yellow, amber) keep dark text, darker tints (blues, deep
+// tints (off-white, yellow, amber) keep dark text, darker tints (blues, deep
 // violets) flip to white so the label stays readable.
 function textOnTint(hex: string): "dark" | "light" {
   const h = hex.replace("#", "");
@@ -290,7 +290,7 @@ function ProjectsMobileCarousel() {
             <span
               className={`block h-[3px] rounded-full transition-all duration-300 ${
                 i === activeIdx
-                  ? "w-7 bg-accent shadow-[0_0_8px_rgba(200,255,61,0.7)]"
+                  ? "w-7 bg-accent shadow-[0_0_8px_rgba(242,241,236,0.7)]"
                   : i < activeIdx
                     ? "w-2 bg-foreground/40"
                     : "w-2 bg-border"

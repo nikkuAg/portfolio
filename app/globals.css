@@ -6,8 +6,8 @@
   --color-muted: #9c9c9c;
   --color-card: #141414;
   --color-border: #1f1f1f;
-  --color-accent: #c8ff3d;
-  --color-accent-dim: #8fb82a;
+  --color-accent: #f2f1ec;
+  --color-accent-dim: #a8a7a0;
 }
 
 @theme inline {
@@ -129,8 +129,8 @@ html.lenis body {
 /* utility — applied via JS for sections that should have a phosphor glow accent */
 .text-glow {
   text-shadow:
-    0 0 18px rgba(200, 255, 61, 0.35),
-    0 0 4px rgba(200, 255, 61, 0.6);
+    0 0 18px rgba(242,241,236, 0.35),
+    0 0 4px rgba(242,241,236, 0.6);
 }
 
 .thin-divider {

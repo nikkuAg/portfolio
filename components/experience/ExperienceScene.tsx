@@ -30,7 +30,7 @@ const BG = "#070707";
 const CHALK = "#f5f5f5";
 // the section is black + accent like the rest of the site — per-role color
 // appears only in small elements inside each gate (orbiting ticks, membrane)
-const ACCENT = "#c8ff3d";
+const ACCENT = "#f2f1ec";
 
 // same glyph-per-type encoding the old chalkboard flags used
 const TYPE_GLYPH: Record<ExperienceItem["type"], string> = {
@@ -258,7 +258,7 @@ function Gate({
   const markRef = useRef<THREE.Group>(null);
   // per-company brand color wins; otherwise the type-based tint. Drives the
   // membrane gradient, ticks, crossing glow, and logo — the frame/brackets
-  // stay accent lime so the structure reads as one system.
+  // stay the accent colour so the structure reads as one system.
   const tint = role.color ?? TYPE_TINT[role.type];
   const dir = index % 2 === 0 ? 1 : -1;
 

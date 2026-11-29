@@ -1294,15 +1294,14 @@ export function MorphField({ go }: { go: boolean }) {
       }
     }
 
-    // a few ribbons of ink that cross the whole hero on their own, never
-    // joining a picture. Each is a small bundle of threads drawn like the
-    // rest of the ink, its head steered by the same flow field the loose ink
-    // follows, so it bends and swirls the way the hand-offs do. Each ribbon
-    // keeps its own trail and redraws it every frame, fading to its tail, so
-    // it reads the same whatever the picture is doing. They keep the page
-    // alive without filling it
-    const TRAIL = 72; // points kept per thread
-    const STEP = 4; // px the head travels between them
+    // a few long, single threads of ink that cross the whole hero on their
+    // own, up or down, left or right, never joining a picture. The head is
+    // nudged by the same flow field the loose ink follows, just enough to
+    // bend gently. Each keeps its own trail and redraws it every frame,
+    // fading to its tail, so it reads the same whatever the picture is
+    // doing. They keep the page alive without filling it
+    const TRAIL = 150; // points kept per thread
+    const STEP = 5; // px the head travels between them
     type Stream = {
       x: number;
       y: number;
@@ -1333,10 +1332,18 @@ export function MorphField({ go }: { go: boolean }) {
     let lastNow = 0;
     const MARGIN = 80 + TRAIL * STEP;
     function launch(st: Stream, first: boolean) {
-      // in from the left or the right edge, anywhere down the page
-      const ltr = Math.cos(st.base) > 0;
-      st.x = first ? Math.random() * w : ltr ? -20 : w + 20;
-      st.y = h * (0.12 + Math.random() * 0.76);
+      // a fresh heading each time: across or down/up the page, tilted a
+      // little, in from the edge behind it
+      const dir = Math.floor(Math.random() * 4);
+      st.base = (dir * Math.PI) / 2 + (Math.random() - 0.5) * 0.25;
+      const across = dir % 2 === 0;
+      if (across) {
+        st.x = first ? Math.random() * w : dir === 0 ? -20 : w + 20;
+        st.y = h * (0.1 + Math.random() * 0.8);
+      } else {
+        st.x = w * (0.05 + Math.random() * 0.9);
+        st.y = first ? Math.random() * h : dir === 1 ? -20 : h + 20;
+      }
       st.ang = st.base;
       st.hn = 0;
       st.run = STEP;
@@ -1348,18 +1355,17 @@ export function MorphField({ go }: { go: boolean }) {
     }
     function makeStreams() {
       const k = w < 768 ? 2 : 3;
-      streams = Array.from({ length: k }, (_, j) => {
-        const lanes = 11 + Math.round(Math.random() * 6);
+      streams = Array.from({ length: k }, () => {
+        const lanes = 1;
         const st: Stream = {
           x: 0,
           y: 0,
           ang: 0,
-          base: (j % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.5,
-          speed: 80 + Math.random() * 50,
+          base: 0,
+          speed: 110 + Math.random() * 60,
           lanes,
-          spread: 1.2 + Math.random() * 0.8,
-          // each thread its own length, so the ribbon frays at its tail
-          len: Float32Array.from({ length: lanes }, () => 0.45 + 0.55 * Math.random()),
+          spread: 0,
+          len: Float32Array.from({ length: lanes }, () => 1),
           ox: new Float32Array(lanes),
           oy: new Float32Array(lanes),
           ovx: new Float32Array(lanes),
@@ -1378,14 +1384,14 @@ export function MorphField({ go }: { go: boolean }) {
     }
     // the pointer sweeps ribbon threads exactly as it sweeps the picture:
     // carried along the way it moves and parted to either side, brightening
-    // as they're stirred; the heads ease back into the bundle, and a swept
+    // as they're stirred; the heads ease back onto their line, and a swept
     // trail keeps its wake until it fades
     const RIB_INK: [number, number, number][] = [
       [236, 232, 220],
       [250, 249, 244],
       [255, 255, 255],
     ];
-    const RIB_A = [0.5, 0.95, 1];
+    const RIB_A = [0.55, 0.95, 1];
     const LEVELS = 4;
     const segs: number[][] = Array.from({ length: 3 * LEVELS }, () => []);
     function drawStreams(c: CanvasRenderingContext2D, dt: number, stir: boolean, R: number, speed: number) {
@@ -1410,13 +1416,16 @@ export function MorphField({ go }: { go: boolean }) {
         // the flow field the loose ink follows bends the ribbon, but only so
         // far either side of its heading, so it always makes it across
         const a = noise(st.x * 0.0022 + streamT * 0.05, st.y * 0.0022 - streamT * 0.04) * Math.PI * 4;
-        const want = st.base + 0.9 * Math.sin(a);
+        const want = st.base + 0.3 * Math.sin(a);
         st.ang += (want - st.ang) * Math.min(1, dt * 1.6);
         const move = st.speed * dt;
         st.x += Math.cos(st.ang) * move;
         st.y += Math.sin(st.ang) * move;
-        // well off the page, tail and all: come back in from its own edge
-        if (st.x < -MARGIN || st.x > w + MARGIN || st.y < -MARGIN || st.y > h + MARGIN) {
+        // off the page, tail and all: come back in on a fresh heading
+        const out = (px: number, py: number) => px < -30 || px > w + 30 || py < -30 || py > h + 30;
+        const tq = (st.hi - st.hn + 1 + TRAIL) % TRAIL;
+        const gone = out(st.x, st.y) && (st.hn < 2 || out(st.hx[tq], st.hy[tq]));
+        if (gone || st.x < -MARGIN || st.x > w + MARGIN || st.y < -MARGIN || st.y > h + MARGIN) {
           launch(st, false);
           continue;
         }
@@ -1482,7 +1491,7 @@ export function MorphField({ go }: { go: boolean }) {
           }
         }
       }
-      c.lineWidth = 0.8;
+      c.lineWidth = 1;
       segs.forEach((sg, s) => {
         if (!sg.length) return;
         const band = Math.floor(s / LEVELS);

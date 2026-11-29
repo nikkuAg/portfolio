@@ -34,7 +34,7 @@ export function ExperienceFallback() {
                 <span
                   className={`absolute -left-[5px] top-1.5 size-[9px] rounded-sm rotate-45 ${
                     isCurrent
-                      ? "bg-accent shadow-[0_0_10px_rgba(200,255,61,0.7)]"
+                      ? "bg-accent shadow-[0_0_10px_rgba(242,241,236,0.7)]"
                       : "bg-foreground/40"
                   }`}
                   aria-hidden

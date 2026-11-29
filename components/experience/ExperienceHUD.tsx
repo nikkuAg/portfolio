@@ -128,7 +128,7 @@ export function ExperienceHUD({
                 <span
                   className={`block w-full rounded-full transition-all duration-300 ${
                     i === activeIdx
-                      ? "h-[3px] bg-accent shadow-[0_0_8px_rgba(200,255,61,0.7)]"
+                      ? "h-[3px] bg-accent shadow-[0_0_8px_rgba(242,241,236,0.7)]"
                       : i < activeIdx
                         ? "h-px bg-foreground/40"
                         : "h-px bg-border"
@@ -161,7 +161,7 @@ function StageCornerBrackets() {
               width: 14,
               height: 14,
               borderStyle: "solid",
-              borderColor: "rgba(200,255,61,0.4)",
+              borderColor: "rgba(242,241,236,0.4)",
               borderTopWidth: isTop ? 1 : 0,
               borderBottomWidth: !isTop ? 1 : 0,
               borderLeftWidth: isLeft ? 1 : 0,
@@ -187,7 +187,7 @@ function CornerTick({
       className={`absolute size-2 ${className}`}
       style={{
         borderStyle: "solid",
-        borderColor: "rgba(200,255,61,0.45)",
+        borderColor: "rgba(242,241,236,0.45)",
         borderTopWidth: sides[0] === "t" ? 1 : 0,
         borderBottomWidth: sides[0] === "b" ? 1 : 0,
         borderLeftWidth: sides[1] === "l" ? 1 : 0,

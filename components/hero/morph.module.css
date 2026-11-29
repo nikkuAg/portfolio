@@ -16,7 +16,7 @@
   --foot: 24px;
   --fl: max(var(--g), (100% - 2200px) / 2);
   --col: 100%;
-  --lime: #c8ff3d;
+  --focus: #f2f1ec;
   --ink: #f2f1ec;
   --muted: #8a887f;
   position: relative;
@@ -194,7 +194,7 @@
   border-color: rgb(242 241 236 / 0.4);
 }
 .pause:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 /* stacked, the words run the full width, so there it sits up under the nav */

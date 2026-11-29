@@ -180,7 +180,7 @@ export function Loader() {
               aria-hidden
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: `radial-gradient(60% 50% at 50% 50%, rgba(200,255,61,${(0.04 + pct * 0.0014).toFixed(3)}), transparent 70%)`,
+                background: `radial-gradient(60% 50% at 50% 50%, rgba(242,241,236,${(0.04 + pct * 0.0014).toFixed(3)}), transparent 70%)`,
               }}
             />
             {/* static scanlines */}
@@ -205,7 +205,7 @@ export function Loader() {
                 className="absolute left-0 right-0 h-[2px] pointer-events-none z-10"
                 style={{
                   background:
-                    "linear-gradient(180deg, transparent, rgba(200,255,61,0.35), transparent)",
+                    "linear-gradient(180deg, transparent, rgba(242,241,236,0.35), transparent)",
                   filter: "blur(0.5px)",
                 }}
                 initial={{ y: "-2vh" }}
@@ -239,7 +239,7 @@ export function Loader() {
               className="absolute top-4 md:top-10 left-4 md:left-10 right-4 md:right-10 flex items-baseline justify-between gap-3 font-mono text-[10px] md:text-[11px] uppercase tracking-widest text-muted z-30"
             >
               <span className="flex items-center gap-2 truncate">
-                <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(200,255,61,0.8)] animate-pulse shrink-0" />
+                <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(242,241,236,0.8)] animate-pulse shrink-0" />
                 <span className="truncate">
                   <span className="hidden sm:inline">portfolio.sys · </span>
                   acquiring signal
@@ -275,7 +275,7 @@ export function Loader() {
             >
               <motion.div
                 className="h-full origin-left bg-accent"
-                style={{ boxShadow: "0 0 8px rgba(200,255,61,0.7)" }}
+                style={{ boxShadow: "0 0 8px rgba(242,241,236,0.7)" }}
                 animate={{ scaleX: pct / 100 }}
                 transition={{ duration: 0.18, ease: "linear" }}
               />
@@ -286,7 +286,7 @@ export function Loader() {
           <motion.div
             aria-hidden
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-1 rounded-full bg-accent pointer-events-none"
-            style={{ boxShadow: "0 0 16px rgba(200,255,61,0.9)" }}
+            style={{ boxShadow: "0 0 16px rgba(242,241,236,0.9)" }}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={
               phase === "vanishDot"
@@ -433,7 +433,7 @@ function ParticleSwarm({
         if (part.hue === 1) {
           ctx!.fillStyle = `rgba(255,255,255,${baseAlpha.toFixed(2)})`;
         } else {
-          ctx!.fillStyle = `rgba(200,255,61,${baseAlpha.toFixed(2)})`;
+          ctx!.fillStyle = `rgba(242,241,236,${baseAlpha.toFixed(2)})`;
         }
         ctx!.beginPath();
         ctx!.arc(part.x, part.y, part.r, 0, Math.PI * 2);
@@ -443,7 +443,7 @@ function ParticleSwarm({
         ctx!.fillStyle =
           part.hue === 1
             ? `rgba(255,255,255,${(baseAlpha * 0.18).toFixed(2)})`
-            : `rgba(200,255,61,${(baseAlpha * 0.22).toFixed(2)})`;
+            : `rgba(242,241,236,${(baseAlpha * 0.22).toFixed(2)})`;
         ctx!.beginPath();
         ctx!.arc(part.x, part.y, part.r * 2.6, 0, Math.PI * 2);
         ctx!.fill();
@@ -455,9 +455,9 @@ function ParticleSwarm({
       const coreAlpha = Math.min(1, Math.pow(p, 2.5) * 1.3);
       if (coreAlpha > 0.01) {
         const grad = ctx!.createRadialGradient(cx, cy, 0, cx, cy, 60);
-        grad.addColorStop(0, `rgba(200,255,61,${coreAlpha.toFixed(2)})`);
-        grad.addColorStop(0.4, `rgba(200,255,61,${(coreAlpha * 0.4).toFixed(2)})`);
-        grad.addColorStop(1, "rgba(200,255,61,0)");
+        grad.addColorStop(0, `rgba(242,241,236,${coreAlpha.toFixed(2)})`);
+        grad.addColorStop(0.4, `rgba(242,241,236,${(coreAlpha * 0.4).toFixed(2)})`);
+        grad.addColorStop(1, "rgba(242,241,236,0)");
         ctx!.fillStyle = grad;
         ctx!.beginPath();
         ctx!.arc(cx, cy, 60, 0, Math.PI * 2);
@@ -504,13 +504,13 @@ function CornerBrackets() {
               right: !isLeft ? "12px" : "auto",
               width: 14,
               height: 14,
-              borderColor: "rgba(200,255,61,0.55)",
+              borderColor: "rgba(242,241,236,0.55)",
               borderTopWidth: isTop ? 1 : 0,
               borderBottomWidth: !isTop ? 1 : 0,
               borderLeftWidth: isLeft ? 1 : 0,
               borderRightWidth: !isLeft ? 1 : 0,
               borderStyle: "solid",
-              boxShadow: "0 0 6px rgba(200,255,61,0.35)",
+              boxShadow: "0 0 6px rgba(242,241,236,0.35)",
             }}
           />
         );
@@ -617,7 +617,7 @@ function HudBar({ label, value }: { label: string; value: number }) {
       <div className="relative h-px bg-foreground/10 overflow-hidden">
         <motion.div
           className="absolute left-0 top-0 h-full w-full origin-left bg-accent"
-          style={{ boxShadow: "0 0 6px rgba(200,255,61,0.6)" }}
+          style={{ boxShadow: "0 0 6px rgba(242,241,236,0.6)" }}
           animate={{ scaleX: value }}
           transition={{ duration: 0.2, ease: "linear" }}
         />

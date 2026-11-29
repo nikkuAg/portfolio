@@ -124,7 +124,7 @@ export function ContactSection() {
         className="pointer-events-none absolute -bottom-40 -right-32 w-[55vw] h-[55vw] max-w-[720px] max-h-[720px] contact-bloom-drift"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(200,255,61,0.08), transparent 70%)",
+            "radial-gradient(closest-side, rgba(242,241,236,0.08), transparent 70%)",
         }}
       />
 
@@ -142,7 +142,7 @@ export function ContactSection() {
             04 / Contact
           </span>
           <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-accent flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(200,255,61,0.8)] animate-pulse" />
+            <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(242,241,236,0.8)] animate-pulse" />
             Inbox Open <span className="text-muted/60">·</span>{" "}
             <span className="text-muted">{time || "--:--"} IST</span>
           </span>
@@ -185,9 +185,9 @@ export function ContactSection() {
                   <em
                     className="not-italic"
                     style={{
-                      color: "#c8ff3d",
+                      color: "#f2f1ec",
                       textShadow:
-                        "0 0 28px rgba(200,255,61,0.25), 0 0 4px rgba(200,255,61,0.35)",
+                        "0 0 28px rgba(242,241,236,0.25), 0 0 4px rgba(242,241,236,0.35)",
                     }}
                   >
                     {word}
@@ -217,7 +217,7 @@ export function ContactSection() {
               style={{
                 fontSize: "clamp(1.25rem, 4.5vw, 3rem)",
                 textShadow:
-                  "0 0 26px rgba(200,255,61,0.18), 0 0 4px rgba(200,255,61,0.18)",
+                  "0 0 26px rgba(242,241,236,0.18), 0 0 4px rgba(242,241,236,0.18)",
                 transition:
                   "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s",
               }}
@@ -233,7 +233,7 @@ export function ContactSection() {
               <span
                 aria-hidden
                 className="absolute left-0 -bottom-1 right-0 h-px bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out"
-                style={{ boxShadow: "0 0 8px rgba(200,255,61,0.7)" }}
+                style={{ boxShadow: "0 0 8px rgba(242,241,236,0.7)" }}
               />
             </a>
           </div>
@@ -340,7 +340,7 @@ export function ContactSection() {
                   {p}
                   <span
                     className="text-accent pl-10 sm:pl-14"
-                    style={{ textShadow: "0 0 10px rgba(200,255,61,0.5)" }}
+                    style={{ textShadow: "0 0 10px rgba(242,241,236,0.5)" }}
                   >
                     ▸
                   </span>
@@ -379,7 +379,7 @@ function SignatureLooped({ inView }: { inView: boolean }) {
       className="block h-20 sm:h-24 lg:h-28 w-auto overflow-visible"
       style={{
         filter:
-          "drop-shadow(0 0 3px rgba(200,255,61,0.55)) drop-shadow(0 0 11px rgba(200,255,61,0.26))",
+          "drop-shadow(0 0 3px rgba(242,241,236,0.55)) drop-shadow(0 0 11px rgba(242,241,236,0.26))",
       }}
     >
       <g transform="rotate(-3.2 318.4 150)">
@@ -389,7 +389,7 @@ function SignatureLooped({ inView }: { inView: boolean }) {
           style={{
             fontFamily: "var(--font-signature), cursive",
             fontSize: 132,
-            fill: "#c8ff3d",
+            fill: "#f2f1ec",
             opacity: inView ? 1 : 0,
             transition: "opacity 0.7s ease 0.1s",
           }}
@@ -400,7 +400,7 @@ function SignatureLooped({ inView }: { inView: boolean }) {
           ref={flourishRef}
           d="M 461.1 156 C 423.1 204, 203.2 210, 88 194 C 14 178, 105.8 172, 247.5 172 C 402.6 172, 572.9 162, 610.9 146"
           fill="none"
-          stroke="#c8ff3d"
+          stroke="#f2f1ec"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -416,7 +416,7 @@ function SignatureLooped({ inView }: { inView: boolean }) {
           cx="610.9"
           cy="146"
           r="4.4"
-          fill="#c8ff3d"
+          fill="#f2f1ec"
           style={{
             opacity: inView ? 1 : 0,
             transition: "opacity 0.4s ease 1.9s",
@@ -445,7 +445,7 @@ function ScreenCornerBrackets() {
               width: 14,
               height: 14,
               borderStyle: "solid",
-              borderColor: "rgba(200,255,61,0.4)",
+              borderColor: "rgba(242,241,236,0.4)",
               borderTopWidth: isTop ? 1 : 0,
               borderBottomWidth: !isTop ? 1 : 0,
               borderLeftWidth: isLeft ? 1 : 0,

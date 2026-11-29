@@ -33,7 +33,7 @@ export function AboutSection() {
             {/* live status panel — current role pulled from experience data */}
             <div className="mt-10 rounded-xl border border-border bg-card/40 p-4 font-mono text-xs">
               <div className="flex items-center gap-2 mb-3 uppercase tracking-[0.25em] text-muted">
-                <span className="size-1.5 rounded-full bg-accent animate-pulse shadow-[0_0_8px_rgba(200,255,61,0.8)]" />
+                <span className="size-1.5 rounded-full bg-accent animate-pulse shadow-[0_0_8px_rgba(242,241,236,0.8)]" />
                 <span>Status</span>
                 <span className="text-muted/40">·</span>
                 <span className="text-accent">Available</span>

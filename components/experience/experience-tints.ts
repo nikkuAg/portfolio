@@ -5,7 +5,7 @@ import type { ExperienceType } from "@/content/experience";
 // three.js import here: the HUD + fallback consume these as plain strings,
 // only ExperienceScene lifts them into THREE.Color.
 export const TYPE_TINT: Record<ExperienceType, string> = {
-  fulltime: "#c8ff3d", // accent lime — the "shipping" cluster
+  fulltime: "#f2f1ec", // off-white — the "shipping" cluster
   internship: "#7aa8ff", // cool blue — learning / infra
   gsoc: "#b87aff", // violet — open source / academic
   leadership: "#ff9b3d", // amber — leading people
@@ -13,7 +13,7 @@ export const TYPE_TINT: Record<ExperienceType, string> = {
 
 // rgb tuple string form for rgba() — alpha varies per usage (HUD glows)
 export const TYPE_RGB: Record<ExperienceType, string> = {
-  fulltime: "200,255,61",
+  fulltime: "242,241,236",
   internship: "122,168,255",
   gsoc: "184,122,255",
   leadership: "255,155,61",

@@ -51,7 +51,7 @@ export default async function OG() {
               display: "flex",
               alignItems: "center",
               gap: 12,
-              color: "#c8ff3d",
+              color: "#f2f1ec",
               fontSize: 22,
               letterSpacing: 6,
             }}
@@ -61,7 +61,7 @@ export default async function OG() {
                 width: 10,
                 height: 10,
                 borderRadius: 5,
-                background: "#c8ff3d",
+                background: "#f2f1ec",
               }}
             />
             INBOX OPEN
@@ -93,7 +93,7 @@ export default async function OG() {
           }}
         >
           <div style={{ display: "flex" }}>FULL-STACK ENGINEER</div>
-          <div style={{ display: "flex", color: "#c8ff3d" }}>{domain}</div>
+          <div style={{ display: "flex", color: "#f2f1ec" }}>{domain}</div>
         </div>
 
         {/* corner ticks */}
@@ -111,7 +111,7 @@ export default async function OG() {
               position: "absolute",
               width: 22,
               height: 22,
-              borderColor: "rgba(200,255,61,0.45)",
+              borderColor: "rgba(242,241,236,0.45)",
               borderStyle: "solid",
               borderTopWidth: "bt" in c ? 2 : 0,
               borderBottomWidth: "bb" in c ? 2 : 0,

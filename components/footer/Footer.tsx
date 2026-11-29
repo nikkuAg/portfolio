@@ -14,7 +14,7 @@ export function Footer() {
             className="inline-flex items-baseline leading-none whitespace-nowrap normal-case tracking-normal"
             style={{
               filter:
-                "drop-shadow(0 0 3px rgba(200,255,61,0.55)) drop-shadow(0 0 11px rgba(200,255,61,0.26))",
+                "drop-shadow(0 0 3px rgba(242,241,236,0.55)) drop-shadow(0 0 11px rgba(242,241,236,0.26))",
             }}
             aria-label="Divyansh Agarwal"
           >

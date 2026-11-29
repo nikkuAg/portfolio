@@ -62,8 +62,8 @@ const BRANCHES: Branch[] = [
   {
     id: "game",
     label: "Games · 3D",
-    color: "#c8ff3d",
-    rgb: "200,255,61",
+    color: "#f2f1ec",
+    rgb: "242,241,236",
     skills: [
       { label: "Three.js", primary: true },
       { label: "R3F", primary: true },
@@ -173,8 +173,8 @@ export function SkillTree() {
           className="pointer-events-none absolute left-0 right-0 h-px z-10"
           style={{
             background:
-              "linear-gradient(to right, transparent, rgba(200,255,61,0.6), transparent)",
-            boxShadow: "0 0 10px rgba(200,255,61,0.5)",
+              "linear-gradient(to right, transparent, rgba(242,241,236,0.6), transparent)",
+            boxShadow: "0 0 10px rgba(242,241,236,0.5)",
           }}
           initial={{ top: "0%", opacity: 0 }}
           animate={
@@ -190,7 +190,7 @@ export function SkillTree() {
         className="absolute left-[4px] top-3 bottom-2 w-px origin-top"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(200,255,61,0.6), var(--color-border) 45%, transparent)",
+            "linear-gradient(to bottom, rgba(242,241,236,0.6), var(--color-border) 45%, transparent)",
         }}
         initial={reduced ? false : { scaleY: 0 }}
         animate={inView ? { scaleY: 1 } : undefined}
@@ -201,7 +201,7 @@ export function SkillTree() {
         <motion.span
           aria-hidden
           className="absolute left-[2.5px] size-1 rounded-full bg-accent z-10"
-          style={{ boxShadow: "0 0 8px rgba(200,255,61,0.9)" }}
+          style={{ boxShadow: "0 0 8px rgba(242,241,236,0.9)" }}
           initial={{ top: "5%", opacity: 0 }}
           animate={
             inView
@@ -226,14 +226,14 @@ export function SkillTree() {
             className="skill-node-pulse absolute left-[-3px] top-[1px] size-4 rounded-full pointer-events-none"
             style={{
               background:
-                "radial-gradient(circle, rgba(200,255,61,0.7), transparent 70%)",
+                "radial-gradient(circle, rgba(242,241,236,0.7), transparent 70%)",
             }}
           />
         )}
         <span
           aria-hidden
           className="absolute left-0 top-1 size-2.5 rotate-45 bg-accent"
-          style={{ boxShadow: "0 0 10px rgba(200,255,61,0.8)" }}
+          style={{ boxShadow: "0 0 10px rgba(242,241,236,0.8)" }}
         />
         <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted">
           Build
@@ -342,7 +342,7 @@ function CornerBrackets() {
               left: left ? 0 : "auto",
               right: !left ? 0 : "auto",
               borderStyle: "solid",
-              borderColor: "rgba(200,255,61,0.4)",
+              borderColor: "rgba(242,241,236,0.4)",
               borderTopWidth: top ? 1 : 0,
               borderBottomWidth: !top ? 1 : 0,
               borderLeftWidth: left ? 1 : 0,
