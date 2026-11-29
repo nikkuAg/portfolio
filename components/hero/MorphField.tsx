@@ -1422,6 +1422,13 @@ export function MorphField({ go }: { go: boolean }) {
       spread: number;
       px: Float32Array;
       py: Float32Array;
+      /** each thread's push away from its place in the bundle, its speed,
+       *  and how stirred it is: the same physics as the rest of the ink */
+      ox: Float32Array;
+      oy: Float32Array;
+      ovx: Float32Array;
+      ovy: Float32Array;
+      fear: Float32Array;
       fresh: boolean;
     };
     let streams: Stream[] = [];
@@ -1449,17 +1456,25 @@ export function MorphField({ go }: { go: boolean }) {
           spread: 2.4 + Math.random() * 1.8,
           px: new Float32Array(lanes),
           py: new Float32Array(lanes),
+          ox: new Float32Array(lanes),
+          oy: new Float32Array(lanes),
+          ovx: new Float32Array(lanes),
+          ovy: new Float32Array(lanes),
+          fear: new Float32Array(lanes),
           fresh: true,
         };
         launch(st, true);
         return st;
       });
     }
-    function drawStreams(c: CanvasRenderingContext2D, dt: number) {
-      if (!dt) return;
-      c.strokeStyle = "rgba(236,232,220,0.42)";
-      c.lineWidth = 1.1;
-      c.beginPath();
+    // the pointer sweeps ribbon threads exactly as it sweeps the picture:
+    // carried along the way it moves and parted to either side, glowing lime
+    // as they're stirred, then easing back into the bundle
+    const segs: number[][] = [[], [], [], []];
+    function drawStreams(c: CanvasRenderingContext2D, dt: number, stir: boolean, R: number, speed: number) {
+      // paused (dt 0), the ribbons stop where they are but can still be stirred
+      for (const s of segs) s.length = 0;
+      const R2 = R * R;
       for (const st of streams) {
         // the flow field the loose ink follows bends the ribbon, but only so
         // far either side of its heading, so it always makes it across
@@ -1478,18 +1493,58 @@ export function MorphField({ go }: { go: boolean }) {
         for (let k = 0; k < st.lanes; k++) {
           // the threads breathe in and out a little, so the bundle twists
           const off = (k - (st.lanes - 1) / 2) * st.spread * (1 + 0.45 * Math.sin(streamT * 0.8 + k * 1.7));
-          const lx = st.x + nx * off;
-          const ly = st.y + ny * off;
-          if (!st.fresh) {
-            c.moveTo(st.px[k], st.py[k]);
-            c.lineTo(lx, ly);
+          const bx = st.x + nx * off;
+          const by = st.y + ny * off;
+          let f = st.fear[k] * 0.96;
+          let ax = -st.ox[k] * 0.06 * (1 - 0.8 * f);
+          let ay = -st.oy[k] * 0.06 * (1 - 0.8 * f);
+          if (stir) {
+            const dx = bx + st.ox[k] - pointer.x;
+            const dy = by + st.oy[k] - pointer.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < R2 && d2 > 0.01) {
+              const d = Math.sqrt(d2);
+              const near = 1 - d / R;
+              const push = near * near;
+              ax += (pointer.vx * 0.5 + (dx / d) * speed * 0.18) * push;
+              ay += (pointer.vy * 0.5 + (dy / d) * speed * 0.18) * push;
+              f = Math.max(f, near * Math.min(1, speed / 22));
+            }
+          }
+          st.fear[k] = f;
+          st.ovx[k] = (st.ovx[k] + ax) * 0.82;
+          st.ovy[k] = (st.ovy[k] + ay) * 0.82;
+          st.ox[k] += st.ovx[k];
+          st.oy[k] += st.ovy[k];
+          const lx = bx + st.ox[k];
+          const ly = by + st.oy[k];
+          if (!st.fresh && Math.abs(lx - st.px[k]) < 40 && Math.abs(ly - st.py[k]) < 40) {
+            // quiet ink, or the picture's stirred colours by how stirred it is
+            const band = f <= 0.2 ? 0 : f <= 0.55 ? 2 : 3;
+            segs[band].push(st.px[k], st.py[k], lx, ly);
           }
           st.px[k] = lx;
           st.py[k] = ly;
         }
         st.fresh = false;
       }
-      c.stroke();
+      const styles: [string, number][] = [
+        ["rgba(236,232,220,0.42)", 1.1],
+        ["", 0],
+        [UNEASY, 1],
+        [ALARMED, 1],
+      ];
+      segs.forEach((sg, b) => {
+        if (!sg.length) return;
+        c.strokeStyle = styles[b][0];
+        c.lineWidth = styles[b][1];
+        c.beginPath();
+        for (let q = 0; q < sg.length; q += 4) {
+          c.moveTo(sg[q], sg[q + 1]);
+          c.lineTo(sg[q + 2], sg[q + 3]);
+        }
+        c.stroke();
+      });
     }
 
     function layout() {
@@ -1783,7 +1838,7 @@ export function MorphField({ go }: { go: boolean }) {
         [ALARMED, 0.55, 9],
       ];
       // the drifting lines first, furthest back
-      drawStreams(c, sdt);
+      drawStreams(c, sdt, stir, R, speed);
       // the ambient ink next, quieter, so the pictures read on top of it
       c.strokeStyle = "rgba(236,232,220,0.42)";
       c.lineWidth = 1.1;
