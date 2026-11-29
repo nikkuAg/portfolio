@@ -1236,6 +1236,38 @@ export function MorphField({ go }: { go: boolean }) {
       sc: Scene;
     };
     let targets: (Target | null)[] = [];
+    let ready: boolean[] = [];
+    let gen = 0;
+    /** Turn picture i into points in the current stage, if not done yet. */
+    function ensure(i: number) {
+      if (ready[i]) return targets[i];
+      ready[i] = true;
+      const b = box;
+      const { use, rot } = bestFit(list[i], b.w, b.h);
+      const s0 = sample(use, n, b.w, b.h, rot);
+      if (!s0) return (targets[i] = null);
+      for (let k = 0; k < n; k++) {
+        s0.tx[k] += b.x;
+        s0.ty[k] += b.y;
+      }
+      return (targets[i] = { ...s0, b, sc: use });
+    }
+    const idle: (cb: () => void) => void =
+      typeof window.requestIdleCallback === "function"
+        ? (cb) => window.requestIdleCallback(cb, { timeout: 2000 })
+        : (cb) => window.setTimeout(cb, 200);
+    function prepareIdle(g: number) {
+      idle(() => {
+        if (g !== gen || dead) return;
+        const i = ready.findIndex((r) => !r);
+        if (i < 0) return;
+        ensure(i);
+        prepareIdle(g);
+      });
+    }
+    // last frame's positions, kept between frames rather than made anew
+    let prevX = new Float32Array(0);
+    let prevY = new Float32Array(0);
     // where each point is asked to be this frame, and last frame: a jump
     // (a speed line wrapping round, the cursor blinking) moves the point with
     // it rather than letting it streak across
@@ -1335,7 +1367,7 @@ export function MorphField({ go }: { go: boolean }) {
       st.move = 9 + Math.random() * 7;
     }
     function makeStreams() {
-      const k = w < 768 ? 2 : 3;
+      const k = extras ? (w < 768 ? 2 : 3) : 1;
       streams = Array.from({ length: k }, () => {
         const st: Stream = {
           ex: 0,
@@ -1462,17 +1494,48 @@ export function MorphField({ go }: { go: boolean }) {
       });
     }
 
+    // Quality: how much ink, at what resolution, with which extras. It starts
+    // from what the device says about itself, then the first second of
+    // frames decides: a device that can't keep up steps down (fewer threads,
+    // plain resolution, no extras) until it can
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const weak =
+      (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4 || !!nav.connection?.saveData;
+    let quality = weak ? 0.6 : 1;
+    let dprCap = weak ? 1 : 2;
+    let extras = !weak; // the wake trails and the second and third streams
+    const probeFrames: number[] = [];
+    let probeLast = 0;
+    let probeRounds = 0;
+    function judge(now: number) {
+      if (probeRounds >= 2 || reduce) return;
+      if (probeLast) probeFrames.push(now - probeLast);
+      probeLast = now;
+      if (probeFrames.length < 45) return;
+      probeFrames.sort((a, b) => a - b);
+      const median = probeFrames[probeFrames.length >> 1];
+      probeFrames.length = 0;
+      probeLast = 0;
+      probeRounds++;
+      if (median > 22) {
+        quality *= median > 40 ? 0.45 : 0.65;
+        dprCap = 1;
+        extras = false;
+        layout();
+      } else probeRounds = 2; // keeping up: stop measuring
+    }
+
     function layout() {
       const r = canvas!.getBoundingClientRect();
       w = r.width;
       h = r.height;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(dprCap, window.devicePixelRatio || 1);
       canvas!.width = Math.round(w * dpr);
       canvas!.height = Math.round(h * dpr);
       const mobile = w < 768;
       box = pictureBox(canvas!, w, h);
       const area = box.w * box.h;
-      const shape = Math.min(mobile ? 2600 : 5200, area / (mobile ? 34 : 46));
+      const shape = Math.min(mobile ? 2600 : 5200, area / (mobile ? 34 : 46)) * quality;
       const count = Math.round(shape / 0.62);
       if (count !== n) {
         n = count;
@@ -1497,6 +1560,8 @@ export function MorphField({ go }: { go: boolean }) {
         trX = new Float32Array(n * TR);
         trY = new Float32Array(n * TR);
         trN = 0;
+        prevX = new Float32Array(n);
+        prevY = new Float32Array(n);
         for (let i = 0; i < n; i++) {
           x[i] = Math.random() * w;
           y[i] = Math.random() * h;
@@ -1507,17 +1572,13 @@ export function MorphField({ go }: { go: boolean }) {
       }
       rollScatter();
       makeStreams();
-      targets = list.map((sc) => {
-        const b = box;
-        const { use, rot } = bestFit(sc, b.w, b.h);
-        const s0 = sample(use, n, b.w, b.h, rot);
-        if (!s0) return null;
-        for (let i = 0; i < n; i++) {
-          s0.tx[i] += b.x;
-          s0.ty[i] += b.y;
-        }
-        return { ...s0, b, sc: use };
-      });
+      // only the picture on screen is prepared now; the rest are prepared one
+      // at a time in idle moments, or on demand if one is needed sooner
+      targets = list.map(() => null);
+      ready = list.map(() => false);
+      gen++;
+      ensure(sceneIdx);
+      prepareIdle(gen);
       freshGoals = true;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx!.fillStyle = `rgb(${BG.join(",")})`;
@@ -1536,6 +1597,7 @@ export function MorphField({ go }: { go: boolean }) {
         phaseStart = now;
         if (!reduce) seedEdges();
       }
+      judge(now);
 
       // scene clock: form (the entrance, or the morph out of the last
       // picture), hold, and straight on to the next
@@ -1553,7 +1615,7 @@ export function MorphField({ go }: { go: boolean }) {
         // hand straight over: every thread flies from where it is right now
         // into its place in the next picture, along its own curve. The curves
         // bow out across the page, so mid-flight the ink fills the hero
-        const nt = targets[sceneIdx];
+        const nt = ensure(sceneIdx);
         if (nt) {
           morph = true;
           for (let i = 0; i < n; i++) {
@@ -1578,7 +1640,7 @@ export function MorphField({ go }: { go: boolean }) {
         el = Math.min(el, FORM + 1);
         phaseStart = now - el; // hold the clock where it is
       }
-      const tgt = targets[sceneIdx];
+      const tgt = ensure(sceneIdx);
       // pull: rises while forming, full while holding
       const pull = el >= FORM ? 1 : morph ? 0.3 + 0.7 * (el / FORM) ** 2 : (el / FORM) ** 2;
 
@@ -1644,8 +1706,8 @@ export function MorphField({ go }: { go: boolean }) {
       const jump = Math.max(14, Math.min(B.w, B.h) * 0.05);
       const holding = el >= FORM && el < FORM + HOLD && !freshGoals;
 
-      const px = new Float32Array(n);
-      const py = new Float32Array(n);
+      const px = prevX;
+      const py = prevY;
       for (let i = 0; i < n; i++) {
         if (reduce) {
           // no motion: the picture is simply there
@@ -1801,7 +1863,7 @@ export function MorphField({ go }: { go: boolean }) {
       // picture ink the pointer has swept loose draws its recent path, so a
       // sweep through a picture fans out into fine curling strands, the way
       // it does through the loose ink, fading back as the dots settle
-      if (!reduce) {
+      if (!reduce && extras) {
         for (const sg of wake) sg.length = 0;
         for (let i = 0; i < n; i++) {
           const f = fear[i];
