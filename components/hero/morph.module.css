@@ -1,9 +1,8 @@
 /* The hero, on one grid with the nav (gutters 16 / 24 / 40px, a frame that
    stops growing at 2200px).
 
-   Landscape: two columns. The words are a column on the left: the list of
-   what's being drawn at the top, the name and the line about me at the
-   bottom. The picture's stage is everything to their right, from under the
+   Landscape: two columns. The words are a column on the left, the name and
+   the line about me sitting at its foot. The picture's stage is everything to their right, from under the
    nav down to the same baseline, so every picture lands in the same frame.
 
    Portrait: the stage on top, the words stacked underneath.
@@ -120,12 +119,6 @@
   color: #b9b8b0;
 }
 
-/* ── what's being drawn: a quiet list at the head of the words' column ──
-   Only on landscape screens tall enough to give it room. */
-.index {
-  display: none;
-}
-
 /* ── landscape: words in a column, the stage to their right ── */
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1), (min-aspect-ratio: 23/20) {
   .hero {
@@ -146,73 +139,6 @@
     }
   }
 }
-@media (min-width: 1024px) and (min-aspect-ratio: 1/1) and (min-height: 620px) {
-  .index {
-    position: absolute;
-    z-index: 3;
-    left: var(--fl);
-    top: calc(var(--nav) + clamp(1.5rem, 5svh, 4rem));
-    display: grid;
-    gap: 0.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-}
-.index button {
-  position: relative;
-  display: block;
-  padding: 0.3rem 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: clamp(0.95rem, 0.8rem + 0.25vw, 1.15rem);
-  line-height: 1.3;
-  color: var(--muted);
-  cursor: pointer;
-  text-align: left;
-  transition: color 200ms ease;
-}
-.index button:hover {
-  color: var(--ink);
-}
-.index button:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-.index button[aria-current="true"] {
-  color: var(--ink);
-}
-/* the current one carries a thin lime line that fills while it's drawn */
-.index button[aria-current="true"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--lime);
-  transform-origin: left;
-  animation: fill var(--cycle, 7400ms) linear both;
-}
-.index[data-paused] button::after {
-  animation-play-state: paused;
-}
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .index button[aria-current="true"]::after {
-    animation: none;
-  }
-}
-
 /* phones held sideways: the column is half the screen, and short */
 @media (max-height: 520px) and (orientation: landscape) {
   .hero {
@@ -289,8 +215,7 @@
   .line:nth-child(2) > span {
     transition-delay: 90ms;
   }
-  .lede,
-  .index {
+  .lede {
     opacity: 0;
     transform: translateY(14px);
     transition:
@@ -299,8 +224,7 @@
     transition-delay: 380ms;
   }
   .hero[data-ready] .line > span,
-  .hero[data-ready] .lede,
-  .hero[data-ready] .index {
+  .hero[data-ready] .lede {
     opacity: 1;
     transform: none;
   }

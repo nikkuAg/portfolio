@@ -1,28 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import s from "./morph.module.css";
 
-// The hero's picture: one swarm of ink threads that keeps drawing who I am.
-// Most threads gather into a picture (my face, then the things I love: F1,
-// games, DJing, drums, board games, code), hold it, let go and drift into
-// the next; the rest never settle and keep the whole screen inked. While a
-// picture holds it plays: the face looks round, the car launches, the pad
-// is played, the decks are mixed, a game of Connect Four is won, the code
-// types itself, the drums are played.
+// The hero's picture: one swarm of ink threads that keeps drawing the things
+// I love: F1, games, DJing, board games, drums. Most threads gather into a
+// picture, hold it, let go and drift into the next; the rest never settle and
+// keep the whole screen inked. While a picture holds it plays: the car
+// launches, the pad is played, the decks are mixed, a game of Connect Four is
+// won, the drums are played. Behind it all, a few lines of dots drift slowly
+// across the hero on their own, unrelated to the pictures.
 // The pictures never follow the pointer. Moving it through the ink sweeps
 // the dots it crosses along with it, harder the faster it moves; they glow
 // lime, then drift back into place.
 
-/** Where a held picture's points go at a moment of its hold. */
-type Meta = { cx: number; cy: number; rx: number; ry: number; yaw: number; pitch: number };
-type Move = (out: { x: number; y: number }, u: number, v: number, part: number, i: number, ht: number, m: Meta) => void;
+type Move = (out: { x: number; y: number }, u: number, v: number, part: number, i: number, ht: number) => void;
 type Scene = {
   id: string;
   label: string;
   caption: string;
   draw: (o: CanvasRenderingContext2D, w: number, h: number) => void;
-  image?: boolean;
   /** seen from above, so on a tall screen it may be turned a quarter to
    *  fill the space */
   turn?: boolean;
@@ -107,37 +104,6 @@ function shift(o: CanvasRenderingContext2D, dx: number, dy: number) {
   fitDY += dy;
   o.translate(dx, dy);
 }
-
-// the face looks at the name, then glances the other way, then back at you
-const face: Scene = {
-  id: "face",
-  label: "Me",
-  caption: "my face",
-  image: true,
-  draw() {},
-  move(out, u, v, _p, _i, ht, m) {
-    const toName = smooth(0.3, 1.0, ht) * (1 - smooth(2.4, 3.0, ht));
-    const away = smooth(2.9, 3.4, ht) * (1 - smooth(4.1, 4.7, ht));
-    // where it looks, -1..1 each way
-    const lx = (m.yaw / 0.34) * (toName - 0.7 * away);
-    const ly = (m.pitch / 0.22) * toName - 0.15 * away;
-    const nu = (u - m.cx) / m.rx;
-    const nv = (v - m.cy) / m.ry;
-    // the eyes, glasses and nose slide towards the look; the outline doesn't,
-    // so the face reads as turning, not as being squeezed
-    const across = Math.max(0, 1 - nu * nu);
-    const down = Math.max(0, 1 - ((nv + 0.2) / 0.7) ** 2);
-    const feat = across * across * down * down;
-    let fx = u + lx * m.rx * 0.08 * feat;
-    let fy = v + ly * m.ry * 0.05 * feat;
-    // and the whole head moves with it, rigidly: a small lean and tilt on
-    // the neck, while the shoulders stay put
-    const head = 1 - smooth(0.45, 0.8, nv);
-    fx += lx * m.rx * 0.03 * head;
-    fy += ly * m.ry * 0.025 * head;
-    turn(out, fx, fy, m.cx, m.cy + m.ry * 0.6, -lx * 0.035 * head);
-  },
-};
 
 // The car for tall screens: seen from above, nose up, so it can be drawn
 // tall. It idles, launches up the screen, and the track streams past.
@@ -1223,241 +1189,6 @@ const board: Scene = {
   },
 };
 
-// The code picture: an editor made of ink. When it lands the whole program
-// is sucked back into the cursor, then types itself out again token by
-// token, each one sprayed from the cursor, and runs. parts: 0 window, 30 the
-// cursor, 1.. the tokens, in typing order
-const LINES: [number, number[]][] = [
-  [0, [16, 24, 9]],
-  [1, [11, 18, 28]],
-  [1, [9, 32]],
-  [2, [13, 20, 11]],
-  [2, [26]],
-  [1, [7]],
-  [1, [17, 12, 23]],
-  [0, [7]],
-  [0, []],
-  [0, [19, 36]],
-];
-type Tok = { x: number; y: number; w: number; t: number };
-const TOKENS: Tok[] = [];
-{
-  let k = 0;
-  LINES.forEach(([indent, ws], row) => {
-    let x = -82 + indent * 10;
-    const y = -33 + row * 9;
-    for (const w of ws) {
-      TOKENS.push({ x, y, w, t: 0.75 + k * 0.19 });
-      x += w + 3.5;
-      k++;
-    }
-  });
-}
-const CURSOR0: [number, number] = [-82, -33];
-function cursorAt(ht: number): [number, number] {
-  if (ht < TOKENS[0].t) return CURSOR0;
-  for (let k = TOKENS.length - 1; k >= 0; k--) {
-    const tk = TOKENS[k];
-    if (ht >= tk.t) return [tk.x + tk.w * clamp((ht - tk.t) / 0.16, 0, 1) + 2, tk.y];
-  }
-  return CURSOR0;
-}
-const code: Scene = {
-  id: "code",
-  label: "Code",
-  caption: "code, most days",
-  draw(o, w, h) {
-    o.save();
-    // the code only fills the left of a wide window; wherever the wide one
-    // would be held back by the width (anything but a wide band) the
-    // window closes in round it, so the whole editor can be drawn far bigger
-    const tall = h > w * 0.55;
-    const right = tall ? 14 : 110;
-    if (tall) {
-      fit(o, w, h, 128, 126, 0.96);
-      shift(o, 48, 0);
-    } else fit(o, w, h, 228, 126, 0.96);
-    part(o, 0);
-    o.lineWidth = 2.2;
-    o.beginPath();
-    o.roundRect(-110, -58, 110 + right, 116, 8);
-    o.stroke();
-    o.lineWidth = 1.2;
-    o.beginPath();
-    o.moveTo(-110, -45);
-    o.lineTo(right, -45);
-    o.stroke();
-    for (const dx of [0, 8, 16]) {
-      o.beginPath();
-      o.arc(-100 + dx, -51.5, 2.3, 0, Math.PI * 2);
-      o.fill();
-    }
-    // line numbers
-    for (let r = 0; r < LINES.length; r++) o.fillRect(-97, -34.2 + r * 9, 5, 2.4);
-    TOKENS.forEach((tk, k) => {
-      part(o, k + 1);
-      o.beginPath();
-      o.roundRect(tk.x, tk.y - 1.5, tk.w, 3, 1.5);
-      o.fill();
-    });
-    part(o, 30);
-    o.fillRect(CURSOR0[0] - 1, CURSOR0[1] - 4, 2.4, 8);
-    o.restore();
-  },
-  move(out, u, v, p, _i, ht) {
-    const [cx, cy] = cursorAt(ht);
-    // "run": once it's all typed, a ripple runs down the lines
-    const run = (row: number) => 2.5 * bump(ht, 4.55 + row * 0.06, 0.07);
-    if (p === 30) {
-      const blink = ht > 4.4 && Math.floor(ht * 2.2) % 2 === 1 ? 0.15 : 1;
-      out.x = cx + (u - CURSOR0[0]);
-      out.y = cy + (v - CURSOR0[1]) * blink;
-      return;
-    }
-    if (p < 1 || p > TOKENS.length) {
-      out.x = u;
-      out.y = v;
-      return;
-    }
-    const tk = TOKENS[p - 1];
-    // how much of this token is on the page: all of it as the picture lands,
-    // none once it's been sucked away, then back as it's typed
-    const here = ht < 0.6 ? 1 - smooth(0.05 + (TOKENS.length - p) * 0.012, 0.35 + (TOKENS.length - p) * 0.012, ht) : smooth(tk.t, tk.t + 0.2, ht);
-    const tcx = tk.x + tk.w / 2;
-    // away, a token is a small knot of ink riding on the cursor
-    const ax = cx + (u - tcx) * 0.1;
-    const ay = cy + (v - tk.y) * 0.4;
-    const row = Math.round((tk.y + 33) / 9);
-    out.x = ax + (u - ax) * here + run(row);
-    out.y = ay + (v - ay) * here;
-  },
-};
-
-/**
- * The portrait as n evenly spaced dots, drawn the way chalk would be: ink
- * where it's dark (hair, brows, eyes, beard), a light touch on the lit skin,
- * extra ink tracing strong edges (glasses, the beard line) and the head's
- * outline. The dots come from error diffusion rather than random
- * picks, so they sit evenly and the features stay crisp instead of noisy.
- * The wall behind is removed by flooding in from the borders, and the
- * shoulders fade out so the picture ends softly under the chin.
- */
-function stipple(d: Uint8ClampedArray, W: number, H: number, n: number, top: number, ph: number) {
-  const L = new Float32Array(W * H);
-  const S = new Float32Array(W * H);
-  for (let p = 0; p < W * H; p++) {
-    const r = d[p * 4];
-    const g = d[p * 4 + 1];
-    const b = d[p * 4 + 2];
-    L[p] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    const mx = Math.max(r, g, b);
-    S[p] = mx ? (mx - Math.min(r, g, b)) / mx : 0;
-  }
-  // a light blur, so skin grain and single hairs don't count as edges
-  const blurred = new Float32Array(W * H);
-  {
-    const tmp = new Float32Array(W * H);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const p = y * W + x;
-        tmp[p] = (L[x > 0 ? p - 1 : p] + L[p] + L[x < W - 1 ? p + 1 : p]) / 3;
-      }
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const p = y * W + x;
-        blurred[p] = (tmp[y > 0 ? p - W : p] + tmp[p] + tmp[y < H - 1 ? p + W : p]) / 3;
-      }
-  }
-  // the wall: light and colourless, reached from the edges
-  const wall = new Uint8Array(W * H);
-  const isWall = (p: number) => blurred[p] > 0.66 && S[p] < 0.16;
-  const stack: number[] = [];
-  for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
-  for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
-  while (stack.length) {
-    const p = stack.pop()!;
-    if (wall[p] || !isWall(p)) continue;
-    wall[p] = 1;
-    const x = p % W;
-    if (x > 0) stack.push(p - 1);
-    if (x < W - 1) stack.push(p + 1);
-    if (p >= W) stack.push(p - W);
-    if (p < W * (H - 1)) stack.push(p + W);
-  }
-  const D = new Float32Array(W * H);
-  let sum = 0;
-  const r3 = Math.max(2, Math.round(Math.min(W, H) / 180));
-  for (let y = 1; y < H - 1; y++) {
-    const fy = (y - top) / ph;
-    const fade = fy < 0.78 ? 1 : Math.max(0, 1 - (fy - 0.78) / 0.14);
-    if (!fade) continue;
-    for (let x = 1; x < W - 1; x++) {
-      const p = y * W + x;
-      if (wall[p]) continue;
-      const B = blurred;
-      const gx = B[p - W + 1] + 2 * B[p + 1] + B[p + W + 1] - B[p - W - 1] - 2 * B[p - 1] - B[p + W - 1];
-      const gy = B[p + W - 1] + 2 * B[p + W] + B[p + W + 1] - B[p - W - 1] - 2 * B[p - W] - B[p - W + 1];
-      const edge = Math.min(1, (Math.hypot(gx, gy) / 4) * 3);
-      const rim =
-        (x >= r3 && wall[p - r3]) || (x < W - r3 && wall[p + r3]) || (y >= r3 && wall[p - r3 * W]) || (y < H - r3 && wall[p + r3 * W]) ? 1 : 0;
-      // drawn like chalk on a blackboard: ink where the photo is dark (hair,
-      // brows, the glasses, the beard), the features traced, a light touch
-      // on the lit skin, and the head's outline. It reads as a drawing of a
-      // face rather than a grainy negative
-      const v =fade * (smooth(0.5, 0.12, B[p]) ** 1.3 + 0.25 * smooth(0.55, 0.85, B[p]) + edge ** 1.3 + 0.9 * rim + 0.03);
-      D[p] = v;
-      sum += v;
-    }
-  }
-  const tx = new Float32Array(n);
-  const ty = new Float32Array(n);
-  const pt = new Uint8Array(n);
-  if (!sum) return null;
-  // Floyd–Steinberg, serpentine, on the density scaled to about n dots
-  const a = n / sum;
-  for (let p = 0; p < W * H; p++) D[p] *= a;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let y = 0; y < H; y++) {
-    const ltr = y % 2 === 0;
-    const dx = ltr ? 1 : -1;
-    for (let k = 0; k < W; k++) {
-      const x = ltr ? k : W - 1 - k;
-      const p = y * W + x;
-      const v = D[p];
-      const on = v >= 0.5 ? 1 : 0;
-      if (on) {
-        xs.push(x);
-        ys.push(y);
-      }
-      const e = v - on;
-      const fwd = x + dx >= 0 && x + dx < W;
-      const back = x - dx >= 0 && x - dx < W;
-      if (fwd) D[p + dx] += (e * 7) / 16;
-      if (y + 1 < H) {
-        if (back) D[p + W - dx] += (e * 3) / 16;
-        D[p + W] += (e * 5) / 16;
-        if (fwd) D[p + W + dx] += (e * 1) / 16;
-      }
-    }
-  }
-  const m = xs.length;
-  if (!m) return null;
-  // exactly n: a shuffled pass over the dots, repeating with a nudge if short
-  const order = Array.from({ length: m }, (_, i) => i);
-  for (let i = m - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0;
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  for (let i = 0; i < n; i++) {
-    const j = order[i % m];
-    const extra = i >= m ? 1.5 : 0.3;
-    tx[i] = xs[j] + (Math.random() - 0.5) * extra;
-    ty[i] = ys[j] + (Math.random() - 0.5) * extra;
-  }
-  return { tx, ty, part: pt, k: 1, dx: 0, dy: 0, rot: false };
-}
-
 /** How much of a w × h box a drawing covers, by the size its fit() picks. */
 const probe = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
 function scaleIn(scene: Scene, w: number, h: number, rot: boolean) {
@@ -1475,7 +1206,6 @@ function scaleIn(scene: Scene, w: number, h: number, rot: boolean) {
  */
 function bestFit(sc: Scene, w: number, h: number): { use: Scene; rot: boolean } {
   let best = { use: sc, rot: false };
-  if (sc.image) return best;
   let k = scaleIn(sc, w, h, false);
   const tries: { use: Scene; rot: boolean }[] = [];
   if (sc.turn) tries.push({ use: sc, rot: true });
@@ -1492,7 +1222,7 @@ function bestFit(sc: Scene, w: number, h: number): { use: Scene; rot: boolean } 
 }
 
 /** Turn a scene into exactly n target points inside the box. */
-function sample(scene: Scene, n: number, bw: number, bh: number, img: HTMLImageElement | null, turned = false) {
+function sample(scene: Scene, n: number, bw: number, bh: number, turned = false) {
   const c = document.createElement("canvas");
   c.width = Math.max(2, Math.round(bw));
   c.height = Math.max(2, Math.round(bh));
@@ -1501,22 +1231,6 @@ function sample(scene: Scene, n: number, bw: number, bh: number, img: HTMLImageE
   fitK = 1;
   fitDX = 0;
   fitDY = 0;
-  if (scene.image && img) {
-    // fit the portrait; the stippling decides where the threads go. The box
-    // around it is painted the wall's own colour first, so the photo's
-    // borders don't read as edges
-    const k = Math.min(c.width / img.width, c.height / img.height);
-    const iw = img.width * k;
-    const ih = img.height * k;
-    const x0 = (c.width - iw) / 2;
-    const y0 = (c.height - ih) / 2;
-    o.drawImage(img, x0, y0, iw, ih);
-    const [r, g, b] = o.getImageData(Math.round(x0 + 3), Math.round(y0 + 3), 1, 1).data;
-    o.fillStyle = `rgb(${r},${g},${b})`;
-    o.fillRect(0, 0, c.width, c.height);
-    o.drawImage(img, x0, y0, iw, ih);
-    return stipple(o.getImageData(0, 0, c.width, c.height).data, c.width, c.height, n, y0, ih);
-  }
   // a top-down picture can be drawn a quarter turn round, when that lets it
   // fill a tall stage instead of shrinking to the width
   const rot = turned;
@@ -1597,11 +1311,9 @@ function pictureBox(canvas: HTMLCanvasElement, w: number, h: number): Box {
 
 export function MorphField({ go }: { go: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const ctl = useRef<{ paused: boolean; go: boolean; jump: number | null }>({ paused: false, go: false, jump: null });
+  const ctl = useRef<{ paused: boolean; go: boolean }>({ paused: false, go: false });
   const [scenes, setScenes] = useState<Scene[]>([]);
-  // which picture, and when it began, so its line in the list restarts
-  const [cur, setCurrent] = useState({ i: 0, at: 0 });
-  const current = cur.i;
+  const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
@@ -1639,7 +1351,6 @@ export function MorphField({ go }: { go: boolean }) {
       dx: number;
       dy: number;
       rot: boolean;
-      meta: Meta;
       b: Box;
       /** the drawing actually used: the scene, or its tall version */
       sc: Scene;
@@ -1654,8 +1365,7 @@ export function MorphField({ go }: { go: boolean }) {
     let lastY = new Float32Array(0);
     let freshGoals = true;
     const mv = { x: 0, y: 0 };
-    let list: Scene[] = [f1, games, dj, board, code, drums];
-    let portrait: HTMLImageElement | null = null;
+    const list: Scene[] = [f1, games, dj, board, drums];
     let box: Box = { x: 0, y: 0, w: 0, h: 0 };
     // between pictures each thread bends through its own random spot on the
     // page, so a hand-off fills the whole hero the way the entrance does
@@ -1693,6 +1403,47 @@ export function MorphField({ go }: { go: boolean }) {
         y[i] = side === 0 ? -4 : side === 1 ? t * h : side === 2 ? h + 4 : t * h;
         vx[i] = 0;
         vy[i] = 0;
+      }
+    }
+
+    // a few lines of dots that drift across the whole hero on their own,
+    // never joining a picture: each is a short train of evenly spaced dots
+    // on a gentle wave, slightly tilted, brightest at its head. They keep the
+    // page alive without filling it
+    type Stream = { y0: number; tilt: number; amp: number; freq: number; speed: number; dir: number; count: number; gap: number; off: number; phase: number };
+    let streams: Stream[] = [];
+    let streamT = 0;
+    let lastNow = 0;
+    function makeStreams() {
+      const k = w < 768 ? 2 : 3;
+      streams = Array.from({ length: k }, (_, j) => ({
+        // spread down the page, one per band, so they never bunch up
+        y0: h * (0.14 + (0.72 * (j + 0.2 + Math.random() * 0.6)) / k),
+        tilt: (Math.random() - 0.5) * 0.16,
+        amp: 10 + Math.random() * Math.min(40, h * 0.04),
+        freq: (Math.PI * 2) / (240 + Math.random() * 360),
+        speed: 16 + Math.random() * 18,
+        dir: j % 2 ? -1 : 1,
+        count: 26 + Math.round(Math.random() * 30),
+        gap: 11 + Math.random() * 5,
+        off: Math.random() * (w + 800),
+        phase: Math.random() * Math.PI * 2,
+      }));
+    }
+    function drawStreams(c: CanvasRenderingContext2D) {
+      for (const st of streams) {
+        const len = st.count * st.gap;
+        const run = w + len + 160;
+        const head = mod(st.off + streamT * st.speed, run) - 80;
+        for (let k = 0; k < st.count; k++) {
+          const along = head - k * st.gap;
+          if (along < -10 || along > w + 10) continue;
+          const px = st.dir > 0 ? along : w - along;
+          const py = st.y0 + (px - w / 2) * st.tilt + st.amp * Math.sin(px * st.freq + st.phase + streamT * 0.35);
+          const a = 0.55 * (1 - k / st.count) ** 0.7;
+          c.fillStyle = `rgba(236,232,220,${a.toFixed(3)})`;
+          c.fillRect(px - 0.9, py - 0.9, 1.8, 1.8);
+        }
       }
     }
 
@@ -1737,39 +1488,17 @@ export function MorphField({ go }: { go: boolean }) {
         if (started) seedEdges();
       }
       rollScatter();
-      // the name, so the face knows where to look
-      const cr = canvas!.getBoundingClientRect();
-      const nm = canvas!.closest("section")?.querySelector<HTMLElement>("[data-hero-name]")?.getBoundingClientRect();
-      const nameX = nm ? nm.left + nm.width * 0.35 - cr.left : 0;
-      const nameY = nm ? nm.top + nm.height * 0.5 - cr.top : h;
+      makeStreams();
       targets = list.map((sc) => {
         const b = box;
         const { use, rot } = bestFit(sc, b.w, b.h);
-        const s0 = sample(use, n, b.w, b.h, portrait, rot);
+        const s0 = sample(use, n, b.w, b.h, rot);
         if (!s0) return null;
-        const meta: Meta = { cx: 0, cy: 0, rx: 1, ry: 1, yaw: 0, pitch: 0 };
-        if (sc.image) {
-          let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-          for (let i = 0; i < n; i++) {
-            x0 = Math.min(x0, s0.tx[i]);
-            x1 = Math.max(x1, s0.tx[i]);
-            y0 = Math.min(y0, s0.ty[i]);
-            y1 = Math.max(y1, s0.ty[i]);
-          }
-          meta.cx = (x0 + x1) / 2 - b.w / 2;
-          meta.cy = (y0 + y1) / 2 - b.h / 2;
-          meta.rx = Math.max(1, (x1 - x0) / 2);
-          meta.ry = Math.max(1, (y1 - y0) / 2);
-          const fx = b.x + b.w / 2 + meta.cx;
-          const fy = b.y + b.h / 2 + meta.cy;
-          meta.yaw = clamp((nameX - fx) / (meta.rx * 3), -0.34, 0.34);
-          meta.pitch = clamp((nameY - fy) / (meta.ry * 4), -0.08, 0.22);
-        }
         for (let i = 0; i < n; i++) {
           s0.tx[i] += b.x;
           s0.ty[i] += b.y;
         }
-        return { ...s0, meta, b, sc: use };
+        return { ...s0, b, sc: use };
       });
       freshGoals = true;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1793,12 +1522,12 @@ export function MorphField({ go }: { go: boolean }) {
       // scene clock: form (the entrance, or the morph out of the last
       // picture), hold, and straight on to the next
       let el = now - phaseStart;
-      // a picture picked from the list goes straight there, paused or not
-      const pick = ctl.current.jump;
-      ctl.current.jump = null;
       const hold = ctl.current.paused || reduce;
-      if (pick != null || (!hold && el > CYCLE)) {
-        sceneIdx = pick != null ? pick % list.length : (sceneIdx + 1) % list.length;
+      // the drifting lines keep their own clock, which stops when paused
+      if (!hold && lastNow) streamT += Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      if (!hold && el > CYCLE) {
+        sceneIdx = (sceneIdx + 1) % list.length;
         phaseStart = now;
         el = 0;
         freshGoals = true;
@@ -1825,7 +1554,7 @@ export function MorphField({ go }: { go: boolean }) {
             ctrlY[i] = my + (dx / len) * amp + (scatY[i] - my) * 1.3;
           }
         }
-        setCurrent({ i: sceneIdx, at: now });
+        setCurrent(sceneIdx);
       }
       if (hold) {
         el = Math.min(el, FORM + 1);
@@ -1865,8 +1594,7 @@ export function MorphField({ go }: { go: boolean }) {
       const cx0 = B.x + B.w / 2;
       const cy0 = B.y + B.h / 2;
       const breath = 1 + 0.016 * Math.sin(t * 0.9);
-      // a portrait keeps still enough for its features to stay sharp
-      const wob = Math.max(1.2, Math.min(B.w, B.h) * 0.0045) * (list[sceneIdx].image ? 0.3 : 1);
+      const wob = Math.max(1.2, Math.min(B.w, B.h) * 0.0045);
 
       // the held picture plays: each scene moves its own parts. It starts
       // just before the picture fully lands, so the motion grows out of it
@@ -1883,7 +1611,7 @@ export function MorphField({ go }: { go: boolean }) {
             // into the drawing's own units: undo the quarter turn and the shift
             const du = (tgt.rot ? -v : u) - tgt.dx;
             const dv = (tgt.rot ? u : v) - tgt.dy;
-            sc.move!(mv, du, dv, tgt.part[i], i, ht, tgt.meta);
+            sc.move!(mv, du, dv, tgt.part[i], i, ht);
             const rx = mv.x + tgt.dx;
             const ry = mv.y + tgt.dy;
             const su = tgt.rot ? ry : rx;
@@ -2008,7 +1736,9 @@ export function MorphField({ go }: { go: boolean }) {
         [UNEASY, 0.2, 0.55],
         [ALARMED, 0.55, 9],
       ];
-      // the ambient ink first, quieter, so the pictures read on top of it
+      // the drifting lines first, furthest back
+      drawStreams(c);
+      // the ambient ink next, quieter, so the pictures read on top of it
       c.strokeStyle = "rgba(236,232,220,0.42)";
       c.lineWidth = 1.1;
       c.beginPath();
@@ -2090,24 +1820,16 @@ export function MorphField({ go }: { go: boolean }) {
     io.observe(canvas);
 
     // once this effect is cleaned up (a remount, Strict Mode's double run in
-    // dev) a late image or font load must not start a second loop on the
-    // same canvas: two swarms would draw two pictures at once
+    // dev) a late font load must not start a second loop on the same canvas:
+    // two swarms would draw two pictures at once. The fonts settle where the
+    // words land, and so where the stage is
     let dead = false;
-    const begin = () => {
+    document.fonts.ready.then(() => {
       if (dead) return;
       layout();
       setScenes(list);
       raf = requestAnimationFrame(frame);
-    };
-    // my face opens the set when the portrait is there
-    const img = new Image();
-    img.onload = () => {
-      portrait = img;
-      list = [face, ...list];
-      document.fonts.ready.then(begin);
-    };
-    img.onerror = () => document.fonts.ready.then(begin);
-    img.src = "/portrait.jpg";
+    });
 
     const hero = canvas.closest("section") ?? canvas;
     hero.addEventListener("pointermove", onMove as EventListener);
@@ -2136,29 +1858,6 @@ export function MorphField({ go }: { go: boolean }) {
           <p className="sr-only" aria-live="polite">
             Now drawing {scenes[current]?.caption}
           </p>
-          {/* what the ink draws, in order: the one on screen is marked, its
-              line fills while it holds, and any of them can be picked */}
-          <ul
-            className={s.index}
-            aria-label="What the ink is drawing"
-            data-paused={paused || undefined}
-            style={{ "--cycle": `${CYCLE}ms` } as CSSProperties}
-          >
-            {scenes.map((sc, i) => (
-              <li key={sc.id}>
-                <button
-                  type="button"
-                  key={i === current ? cur.at : undefined}
-                  aria-current={i === current}
-                  onClick={() => {
-                    ctl.current.jump = i;
-                  }}
-                >
-                  {sc.label}
-                </button>
-              </li>
-            ))}
-          </ul>
           {/* moving content needs a way to stop it (WCAG 2.2.2) */}
           <button
             type="button"
